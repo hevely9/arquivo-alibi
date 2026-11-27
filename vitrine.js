@@ -15,7 +15,7 @@ export function htmlVitrine(v, salvos, msgErro) {
   const cards = v.casos.map((c) => cardCaso(c)).join("");
   return `
 <div class="vt">
-  <div class="vt-topbar">${n} ${n === 1 ? "caso pronto" : "casos prontos"} para jogar · Sem aplicativo · No celular ou no papel · Sozinho ou em grupo de até 8</div>
+  <div class="vt-topbar"><span class="vt-urgente">URGENTE</span> Atenção, detetive: ${n === 1 ? "um caso continua" : `${["", "um", "dois", "três", "quatro", "cinco", "seis"][n] || n} casos continuam`} sem solução. Precisamos da sua ajuda.</div>
 
   <section class="vt-hero">
     <div class="vt-hero-in">

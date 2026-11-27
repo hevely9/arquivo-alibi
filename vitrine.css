@@ -13,7 +13,7 @@ body.na-vitrine .btn-ajuda { display: none; }
 .vt { --mural: #1B1612; }
 .vt-in { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
 .vt-estreito { max-width: 760px; }
-.vt-topbar { background: var(--lacre); color: #fff; text-align: center; font-size: 15px; font-weight: 800; padding: 9px 16px; letter-spacing: .01em; }
+.vt-topbar { text-wrap: balance; background: var(--lacre); color: #fff; text-align: center; font-size: 15px; font-weight: 800; padding: 9px 16px; letter-spacing: .01em; }
 
 /* textura de cortiça escura + vinheta */
 .vt-hero { position: relative; overflow: hidden; background-color: var(--mural);
@@ -116,3 +116,6 @@ body.na-vitrine .btn-ajuda { display: none; }
 .vt-h2.claro, .vt-sub.claro { color: var(--osso); }
 body.na-vitrine .vt-nav-cta { white-space: nowrap; }
 @media (max-width: 520px) { .vt-carimbo { top: 58%; left: 40%; font-size: 18px; } .vt-mural .p1 span, .vt-mural .p2 span { font-size: 12px; } }
+.vt-urgente { display: inline-block; font-family: var(--f-maquina); font-weight: 400; letter-spacing: .14em; border: 2px solid #fff; padding: 1px 8px; margin-right: 8px; transform: rotate(-2deg); animation: vt-pisca 2.4s ease-in-out infinite; }
+@keyframes vt-pisca { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .vt-urgente { animation: none; } }
