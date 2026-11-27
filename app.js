@@ -625,5 +625,10 @@ async function rota() {
   }
   S.slug = null; S.caso = null; document.body.classList.remove("com-abas"); telaHome();
 }
+// aba já ativa no endereço (ex.: tela de acerto em /objetivo): o toque precisa redesenhar a tela mesmo sem mudar o endereço
+document.addEventListener("click", (e) => {
+  const a = e.target.closest?.(".abas-baixo a"); if (!a || !S.caso) return;
+  if (a.getAttribute("href") === location.hash) { e.preventDefault(); desenhaTela(a.getAttribute("href").split("/").pop()); }
+});
 window.addEventListener("hashchange", rota);
 rota();
