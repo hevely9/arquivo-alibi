@@ -44,12 +44,19 @@ function cabecalhoCaso(extra = "") {
   const outro = S.est.modo === "papel" ? "tela" : "papel";
   return `<div class="caso-cab"><div class="caso-linha"><small>CASO Nº ${esc(S.caso.numero)}</small><span class="situ">${situ}</span></div>
   <h1>${esc(S.caso.titulo)}</h1>${extra}
-  ${S.sala ? `<button type="button" class="chip-sala" id="ir-sala">${IC.grupo}<span>${rotuloSala()}</span></button>` : S.est.modo ? `<div class="cab-botoes"><button type="button" class="troca" id="troca-modo">${outro === "papel" ? "Trocar para papel" : "Trocar para tela"}</button>${VITRINE?.salas && S.codigo && S.tela !== "grupo" ? `<button type="button" class="troca" id="ir-grupo">Jogar em grupo</button>` : ""}</div>` : ""}</div>`;
+  ${S.sala ? `<button type="button" class="chip-sala" id="ir-sala">${IC.grupo}<span>${rotuloSala()}</span></button>` : S.est.modo ? `<div class="cab-botoes"><div class="modo-seg" role="group" aria-label="Como você está jogando">
+    <span class="modo-rot">Você está jogando:</span>
+    <div class="modo-ops">${[["tela", "Na tela", IC.tela], ["papel", "No papel", IC.papel]].map(([m, t, i]) => `<button type="button" class="modo-op${S.est.modo === m ? " ativo" : ""}" ${S.est.modo === m ? 'aria-pressed="true" aria-current="true"' : `aria-pressed="false" id="troca-modo" data-para="${m}"`}>${i}<span>${t}</span>${S.est.modo === m ? '<b class="modo-check" aria-hidden="true">✓</b>' : ""}</button>`).join("")}</div></div>
+    ${VITRINE?.salas && S.codigo && S.tela !== "grupo" ? `<button type="button" class="btn-grupo-cab" id="ir-grupo">${IC.grupo}<span>Jogar em grupo</span></button>` : ""}</div>` : ""}</div>`;
 }
 function ligarCabecalho() {
   document.getElementById("ir-sala")?.addEventListener("click", () => ir("sala"));
   document.getElementById("ir-grupo")?.addEventListener("click", () => ir("grupo"));
-  document.getElementById("troca-modo")?.addEventListener("click", () => { S.est.modo = S.est.modo === "papel" ? "tela" : "papel"; guarda(); ir(S.est.semComo ? entrada() : "como"); });
+  document.getElementById("troca-modo")?.addEventListener("click", (e) => {
+    S.est.modo = e.currentTarget.dataset.para; guarda();
+    aviso(S.est.modo === "papel" ? "Pronto! Agora você está jogando NO PAPEL." : "Pronto! Agora você está jogando NA TELA.");
+    ir(S.est.semComo ? entrada() : "como");
+  });
 }
 const entrada = () => (S.sala && !S.sala.est?.iniciado ? "sala" : !atual() ? "final" : S.est.modo === "papel" ? "papel" : "objetivo");
 
