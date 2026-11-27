@@ -248,7 +248,7 @@ function telaBriefing() {
   const b = S.caso.briefing, v = S.caso.vitima;
   $app.innerHTML = `${cabecalhoCaso()}<section class="briefing">
     <div class="brief-cab"><div class="distintivo" aria-hidden="true">★</div><div><small>RECADO DA DELEGADA</small><h2>${esc(b.de)}</h2><span>${esc(b.cargo)}</span></div></div>
-    <div class="audio-prova" data-audio="${esc(b.audio)}"><button type="button" class="audio-play" aria-label="Ouvir o recado">▶</button><div class="audio-info"><b>Ouvir o recado (43 s)</b><span class="audio-tempo">toque para ouvir</span></div></div>
+    <div class="audio-prova" data-audio="${esc(b.audio)}"><button type="button" class="audio-play" aria-label="Ouvir o recado">▶</button><div class="audio-info"><b>Ouvir o recado</b><span class="audio-tempo">toque para ouvir</span></div></div>
     <div class="brief-texto">${b.texto.map((t) => `<p>${esc(t)}</p>`).join("")}</div>
     <div class="brief-fotos"><img class="zoomavel" data-midia="${esc(v.foto.rosto)}" alt="${esc(v.nome)}"><div><b>A vítima</b><br>${esc(v.nome)}, ${esc(v.idade)} anos<br><span>${esc(v.relacao)}</span></div></div>
     <button class="btn btn-p btn-grande" id="comecar">Começar a investigar</button></section>`;
