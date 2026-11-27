@@ -1,7 +1,8 @@
 // ARQUIVO ÁLIBI — Central de Investigação (site estático, sem backend).
 // Dois modos: NA TELA (tudo no celular) e NO PAPEL (folhas impressas + celular só para conferir).
 // Regra de ouro: uma ação principal por tela, linguagem simples, botão voltar do celular sempre funciona.
-import { sha, derivar, chaveBruta, decifrar, decifrarBytes, normCodigo, canonCampos, canonResposta } from "./cripto.js";
+import { sha, derivar, chaveBruta, decifrar, decifrarBytes, normCodigo, canonCampos, canonResposta, b64, unb64 } from "./cripto.js";
+import qrcode from "./qr.js";
 import { renderProva } from "./render.js";
 import { htmlVitrine } from "./vitrine.js";
 
@@ -14,10 +15,10 @@ const MSG_CODIGO = "Esse código não está certo. Use o botão “Começar a jo
 // ── progresso no navegador (falha em silêncio se o navegador bloquear) ──
 const salvar = (slug, st) => { try { localStorage.setItem(`arquivo-alibi:${slug}`, JSON.stringify(st)); } catch {} };
 const carregar = (slug) => { try { return JSON.parse(localStorage.getItem(`arquivo-alibi:${slug}`) || "null"); } catch { return null; } };
-const guarda = () => salvar(S.slug, S.est);
+const guarda = () => salvar(S.armazem || S.slug, S.est);
 
 let VITRINE = null;
-const S = { slug: null, codigo: null, caso: null, chaveCaso: null, pacote: null, est: null, conteudos: {}, chaves: {}, filtro: "todas", busca: "", realce: null, tela: null };
+const S = { sala: null, armazem: null, slug: null, codigo: null, caso: null, chaveCaso: null, pacote: null, est: null, conteudos: {}, chaves: {}, filtro: "todas", busca: "", realce: null, tela: null };
 const urls = new Map();
 
 async function vitrine() { if (!VITRINE) VITRINE = await (await fetch("casos.json")).json(); return VITRINE; }
@@ -30,6 +31,8 @@ const IC = {
   lapis: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
   tela: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 18h4" stroke="currentColor" stroke-width="2"/></svg>',
   papel: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4v-8h16v8h-2M7 14h10v8H7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  grupo: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="9" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 14.2c2.9.2 5 2.4 5 5.3" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
   som: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8a5 5 0 010 8M18.5 5a9 9 0 010 14" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
 };
 
@@ -41,12 +44,14 @@ function cabecalhoCaso(extra = "") {
   const outro = S.est.modo === "papel" ? "tela" : "papel";
   return `<div class="caso-cab"><div class="caso-linha"><small>CASO Nº ${esc(S.caso.numero)}</small><span class="situ">${situ}</span></div>
   <h1>${esc(S.caso.titulo)}</h1>${extra}
-  ${S.est.modo ? `<button type="button" class="troca" id="troca-modo">${outro === "papel" ? "Trocar para papel" : "Trocar para tela"}</button>` : ""}</div>`;
+  ${S.sala ? `<button type="button" class="chip-sala" id="ir-sala">${IC.grupo}<span>${rotuloSala()}</span></button>` : S.est.modo ? `<div class="cab-botoes"><button type="button" class="troca" id="troca-modo">${outro === "papel" ? "Trocar para papel" : "Trocar para tela"}</button>${VITRINE?.salas && S.codigo && S.tela !== "grupo" ? `<button type="button" class="troca" id="ir-grupo">Jogar em grupo</button>` : ""}</div>` : ""}</div>`;
 }
 function ligarCabecalho() {
+  document.getElementById("ir-sala")?.addEventListener("click", () => ir("sala"));
+  document.getElementById("ir-grupo")?.addEventListener("click", () => ir("grupo"));
   document.getElementById("troca-modo")?.addEventListener("click", () => { S.est.modo = S.est.modo === "papel" ? "tela" : "papel"; guarda(); ir(S.est.semComo ? entrada() : "como"); });
 }
-const entrada = () => (!atual() ? "final" : S.est.modo === "papel" ? "papel" : "objetivo");
+const entrada = () => (S.sala && !S.sala.est?.iniciado ? "sala" : !atual() ? "final" : S.est.modo === "papel" ? "papel" : "objetivo");
 
 // ── HOME: entrada do jogador (sem venda) ──
 async function telaHome(msgErro) {
@@ -57,12 +62,15 @@ async function telaHome(msgErro) {
   $app.innerHTML = htmlVitrine(v, salvos, msgErro);
   document.querySelectorAll("[data-rola]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); document.getElementById(a.dataset.rola)?.scrollIntoView({ behavior: "smooth", block: "start" }); }));
   if (msgErro) document.getElementById("entrar")?.scrollIntoView({ block: "start" });
+  const at = salaAtiva.ler();
+  if (at) document.querySelector(".vt")?.insertAdjacentHTML("afterbegin", `<div class="sala-ativa"><span>${IC.grupo}</span><p>Você está na sala <b>${esc(at.id)}</b>.</p><a class="btn btn-p" href="#/caso/${esc(at.slug)}/sala">Voltar para a sala</a></div>`);
   const f = document.getElementById("f-cod"), inp = document.getElementById("cod");
   inp.addEventListener("input", () => { const n = formatar(inp.value); if (n !== inp.value) inp.value = n; });
   f.onsubmit = async (e) => {
     e.preventDefault();
     const c = casoPorCodigo(v, inp.value), err = document.getElementById("err");
     if (!inp.value.trim()) { err.textContent = "Digite o código do seu caso."; return; }
+    if (/^[A-Z0-9]{6}$/.test(normCodigo(inp.value)) && !c) return telaEntrar(normCodigo(inp.value));
     if (!c) { err.textContent = MSG_CODIGO; return; }
     err.textContent = "Abrindo o caso…"; f.querySelector("button").disabled = true;
     if (!(await abrirCaso(c.slug, inp.value))) { err.textContent = MSG_CODIGO; f.querySelector("button").disabled = false; }
@@ -81,7 +89,7 @@ async function abrirCaso(slug, codigoDigitado, tela) {
   const est = carregar(slug) || {};
   Object.assign(est, { resolvidos: {}, dicas: {}, tentativas: {}, sel: {}, tempo: {}, notas: "", inicio: Date.now(), fim: null, briefing: false, modo: null, semComo: false, papel: { baixou: false, continuou: {} }, ...est, codigo });
   salvar(slug, est);
-  Object.assign(S, { slug, codigo, caso, chaveCaso: chave, pacote, est, conteudos: {}, chaves: {}, filtro: "todas", busca: "", realce: null });
+  Object.assign(S, { armazem: null, slug, codigo, caso, chaveCaso: chave, pacote, est, conteudos: {}, chaves: {}, filtro: "todas", busca: "", realce: null });
   for (const o of caso.objetivos) if (est.resolvidos[o.n]) await desbloquear(o, est.resolvidos[o.n]);
   const destino = tela || (!est.modo ? "modo" : !est.briefing ? "briefing" : entrada());
   const h = `#/caso/${slug}/${destino}`;
@@ -156,6 +164,7 @@ function zoomControles(el, alvo) {
 const barra = (titulo, zoom = true) => `<div class="modal-barra"><b>${titulo}</b><div class="modal-acoes">${zoom ? `<button type="button" class="btn-ic" data-menos aria-label="Diminuir letra">−</button><span data-z>100%</span><button type="button" class="btn-ic" data-mais aria-label="Aumentar letra">+</button>` : ""}<button type="button" class="btn-fechar" data-fechar>Fechar</button></div></div>`;
 function abrirDoc(p) {
   if (!p) return;
+  if (S.sala) { enviar({ t: "abriu", doc: p.id }); marcaAberto(p.id); }
   const { el } = modal(`${barra(`${esc(p.id)} · ${esc(p.titulo)}`)}<div class="modal-corpo"><div class="modal-doc">${renderProva(p)}</div></div>`);
   zoomControles(el, el.querySelector(".modal-doc"));
   hidratar(el);
@@ -174,12 +183,13 @@ function abrirLista(titulo, provas, intro = "") {
 const AJUDA = {
   home: { t: "Como abrir o seu caso", p: [["1", "Entre na sua área de membros da Kiwify e toque em <b>“Começar a jogar”</b>. O caso abre sozinho."], ["2", "Se o botão não abrir, copie o código que aparece embaixo dele e digite aqui."], ["3", "Seu progresso fica salvo neste celular. Para voltar depois, é só abrir o mesmo endereço."]] },
   tela: { t: "Como jogar na tela", p: [["ajuda/tela-1.webp", "Em <b>Objetivo</b>, leia a pergunta e escolha a sua resposta."], ["ajuda/tela-2.webp", "Marque as provas que mostram que você tem razão. Toque em <b>ver</b> para ler o documento sem sair da tela."], ["ajuda/tela-3.webp", "Em <b>Documentos</b> estão todos os papéis, fotos e áudios do caso. Use + e − para aumentar a letra."], ["ajuda/tela-4.webp", "Toque em <b>Conferir resposta</b>. Travou? Toque em <b>Pedir dica</b>. Suas anotações ficam em <b>Anotações</b>."]] },
+  grupo: { t: "Como jogar em grupo", p: [] },
   papel: { t: "Como jogar no papel", p: [["ajuda/papel-1.webp", "Toque em <b>Baixar o essencial para imprimir</b> e imprima as folhas."], ["ajuda/papel-2.webp", "Leia as folhas. No celular, toque na resposta que você acha certa."], ["ajuda/papel-3.webp", "Digite os números das provas (por exemplo, <b>5</b> para a prova E-05) e toque em <b>Conferir resposta</b>."], ["ajuda/papel-4.webp", "Acertou? Imprima as provas novas e toque em <b>Já imprimi, continuar</b>. Os áudios você ouve no celular."]] },
 };
 function abrirAjuda() {
-  const k = !S.caso || S.tela === "home" ? "home" : S.est.modo === "papel" ? "papel" : "tela";
+  const k = !S.caso || S.tela === "home" ? "home" : S.sala || ["grupo", "entrar"].includes(S.tela) ? "grupo" : S.est.modo === "papel" ? "papel" : "tela";
   const a = AJUDA[k];
-  const { el } = modal(`${barra(esc(a.t), false)}<div class="modal-corpo"><ol class="ajuda">${a.p.map(([img, txt]) => `<li>${img.includes("/") ? `<img src="${img.replace("ajuda/", `ajuda/${S.slug}/`)}" alt="" loading="lazy">` : ""}<p>${txt}</p></li>`).join("")}</ol>
+  const { el } = modal(`${barra(esc(a.t), false)}<div class="modal-corpo">${k === "grupo" ? passosGrupo() : ""}<ol class="ajuda">${a.p.map(([img, txt]) => `<li>${img.includes("/") ? `<img src="${img.replace("ajuda/", `ajuda/${S.slug}/`)}" alt="" loading="lazy">` : ""}<p>${txt}</p></li>`).join("")}</ol>
   <p class="intro">Ainda com dúvida? Mande uma mensagem para ${esc(VITRINE?.perfil || "@alibi.criminal")}.</p><button type="button" class="btn btn-p btn-grande" data-fechar>Entendi</button></div>`);
   el.querySelectorAll("[data-fechar]").forEach((b) => (b.onclick = () => history.back()));
 }
@@ -192,15 +202,18 @@ const todasProvas = () => [...S.caso.provas, ...bonusLiberadas()];
 const temAudio = (p) => p.tipo === "audio" || !!p.conteudo?.audio;
 
 function desenhaTela(tela) {
-  document.body.classList.remove("na-vitrine");
+  document.body.classList.remove("na-vitrine", "modo-confissao");
   if (tocando) tocando.pause();
   S.tela = tela;
-  document.body.classList.toggle("com-abas", S.est.modo === "tela" && ["docs", "objetivo", "notas"].includes(tela));
-  ({ modo: telaModo, como: telaComo, briefing: telaBriefing, docs: telaDocs, objetivo: telaObjetivo, notas: telaNotas, papel: telaPapel, final: telaFinal }[tela] || (() => ir(entrada())))();
+  if (S.sala) S.sala.aoMudar = null;
+  document.body.classList.toggle("com-abas", S.est.modo === "tela" && ["docs", "objetivo", "notas", "chat"].includes(tela));
+  ({ grupo: telaGrupo, sala: telaSala, chat: telaChat, modo: telaModo, como: telaComo, briefing: telaBriefing, docs: telaDocs, objetivo: telaObjetivo, notas: telaNotas, papel: telaPapel, final: telaFinal }[tela] || (() => ir(entrada())))();
   window.scrollTo({ top: 0 });
 }
 function abasBaixo(ativa) {
-  return `<nav class="abas-baixo" aria-label="Seções do caso">${[["docs", "Documentos", IC.docs], ["objetivo", "Objetivo", IC.alvo], ["notas", "Anotações", IC.lapis]].map(([k, t, i]) => `<a href="#/caso/${S.slug}/${k}" ${k === ativa ? 'aria-current="page"' : ""}>${i}<span>${t}</span></a>`).join("")}</nav>`;
+  const abas = [["docs", "Documentos", IC.docs], ["objetivo", "Objetivo", IC.alvo], ["notas", "Anotações", IC.lapis]];
+  if (S.sala) abas.push(["chat", "Chat", IC.chat]);
+  return `<nav class="abas-baixo${S.sala ? " quatro" : ""}" aria-label="Seções do caso">${abas.map(([k, t, i]) => `<a href="#/caso/${S.slug}/${k}" ${k === ativa ? 'aria-current="page"' : ""}>${i}<span>${t}</span>${k === "chat" ? `<i class="nao-lidas" id="nao-lidas">${naoLidas() || ""}</i>` : ""}</a>`).join("")}</nav>`;
 }
 
 // 1) escolha do modo
@@ -208,7 +221,9 @@ function telaModo() {
   $app.innerHTML = `${cabecalhoCaso()}<section class="cartao centro"><h2 class="h-grande">Como você vai jogar?</h2>
     <button type="button" class="opcao-modo" data-modo="tela"><span class="ic">${IC.tela}</span><span><b>Na tela <em>Recomendado</em></b>Celular, tablet ou computador. Não precisa imprimir nada.</span></button>
     <button type="button" class="opcao-modo" data-modo="papel"><span class="ic">${IC.papel}</span><span><b>No papel</b>Imprima os documentos e use o celular só para conferir as respostas.</span></button>
+    ${VITRINE?.salas && S.codigo ? `<button type="button" class="opcao-modo" id="modo-grupo"><span class="ic">${IC.grupo}</span><span><b>Em grupo</b>Até 8 pessoas, cada uma no seu celular. Seus amigos entram de graça.</span></button>` : ""}
     <p class="intro">Você pode trocar depois, no topo da tela.</p></section>`;
+  document.getElementById("modo-grupo")?.addEventListener("click", () => ir("grupo"));
   $app.querySelectorAll("[data-modo]").forEach((b) => (b.onclick = () => { S.est.modo = b.dataset.modo; guarda(); ir(S.est.semComo ? (!S.est.briefing ? "briefing" : entrada()) : "como"); }));
 }
 
@@ -252,7 +267,7 @@ function categoria(p) {
   return "Documentos";
 }
 const CATS = ["Provas novas", "Laudos", "Depoimentos", "Registros", "Fotos", "Áudios", "Documentos"];
-const cardDoc = (p) => `<button type="button" class="doc-card${p.origem !== "pdf" ? " bonus" : ""}${S.realce?.includes(p.id) ? " realce" : ""}" data-doc="${esc(p.id)}"><b>${esc(p.id)}</b><span>${esc(p.titulo)}</span><i>${temAudio(p) ? "áudio" : p.tipo === "foto" || p.conteudo?.anexo ? "foto" : ""}</i></button>`;
+const cardDoc = (p) => `<button type="button" class="doc-card${p.origem !== "pdf" ? " bonus" : ""}${S.realce?.includes(p.id) ? " realce" : ""}" data-doc="${esc(p.id)}"><b>${esc(p.id)}</b><span>${esc(p.titulo)}</span><i>${temAudio(p) ? "áudio" : p.tipo === "foto" || p.conteudo?.anexo ? "foto" : ""}</i>${S.sala ? `<em class="ini-doc" data-ini="${esc(p.id)}">${esc(iniDoc(p.id))}</em>` : ""}</button>`;
 
 function telaDocs() {
   const lista0 = todasProvas();
@@ -292,20 +307,21 @@ function telaObjetivo() {
     <h2 class="h-sec">${esc(o.titulo)}</h2>
     <div class="pergunta">${esc(o.pergunta)}</div>
     <form id="f-obj">
-    ${o.campos.map((c) => `<fieldset><legend>${esc(c.label)}</legend>${c.opcoes.map((op) => `<label class="opc"><input type="radio" name="${esc(c.id)}" value="${esc(op.id)}" required> <span>${esc(op.texto)}</span></label>`).join("")}</fieldset>`).join("")}
+    ${o.campos.map((c) => `<fieldset><legend>${esc(c.label)}</legend>${c.opcoes.map((op) => `<label class="opc"><input type="radio" name="${esc(c.id)}" value="${esc(op.id)}" required${S.est.campos?.[o.n]?.[c.id] === op.id ? " checked" : ""}> <span>${esc(op.texto)}</span></label>`).join("")}</fieldset>`).join("")}
     <fieldset><legend>Marque ${o.n_provas} provas que mostram que você tem razão</legend>
       <div class="marcadas" id="marcadas"></div>
       <input type="search" id="busca" class="busca" placeholder="Buscar nº ou palavra" value="${esc(S.busca)}" aria-label="Buscar prova">
       <div class="provas-sel" id="lista-provas"></div>
     </fieldset>
     <div id="resp" aria-live="polite"></div>
-    <button class="btn btn-p btn-grande" id="enviar">Conferir resposta</button>
-    <button type="button" class="btn btn-g" id="dica" ${usadas >= 3 ? "disabled" : ""}>${usadas >= 3 ? "Você já usou as 3 dicas" : `Pedir dica (${usadas} de 3 usadas)`}</button>
-    <div class="dicas">${o.dicas.slice(0, usadas).map((d, i) => `<div class="dica"><b>DICA ${i + 1}</b> ${esc(d)}</div>`).join("")}</div></form>
+    <button class="btn btn-p btn-grande" id="enviar">${S.sala ? (S.sala.est?.votos?.[o.n]?.[PID] ? "Mudar meu voto" : "Enviar meu voto") : "Conferir resposta"}</button>
+    ${S.sala ? `<div id="painel-votos" class="painel-votos">${painelVotos(o)}</div>` : ""}
+    <div id="caixa-dicas">${htmlDicas(o)}</div></form>
   </section>${abasBaixo("objetivo")}`;
   ligarCabecalho();
   const f = document.getElementById("f-obj");
   const sel = new Set(S.est.sel[o.n] || []);
+  f.querySelectorAll('input[type="radio"]').forEach((r) => (r.onchange = () => { (S.est.campos ||= {})[o.n] = Object.fromEntries(o.campos.map((c) => [c.id, f.querySelector(`input[name="${c.id}"]:checked`)?.value]).filter(([, v]) => v)); guarda(); }));
   const memo = () => { S.est.sel[o.n] = [...sel]; guarda(); };
   const desenhaMarcadas = () => {
     document.getElementById("marcadas").innerHTML = `<span class="cont">${sel.size} de ${o.n_provas} marcadas</span>${sel.size ? `<button type="button" class="limpar" id="limpar-sel">Limpar seleção</button>` : ""}${[...sel].map((id) => `<button type="button" class="pill" data-tira="${esc(id)}" aria-label="Desmarcar ${esc(id)}">${esc(id)} ✕</button>`).join("")}`;
@@ -322,10 +338,42 @@ function telaObjetivo() {
   };
   document.getElementById("busca").oninput = (e) => { S.busca = e.target.value; desenhaLista(); };
   desenhaMarcadas(); desenhaLista();
-  document.getElementById("dica").onclick = () => pedirDica(o);
-  f.noValidate = true; f.onsubmit = (e) => { e.preventDefault(); conferir(o, Object.fromEntries(o.campos.map((c) => [c.id, f.querySelector(`input[name="${c.id}"]:checked`)?.value])), [...sel]); };
+  const valores = () => Object.fromEntries(o.campos.map((c) => [c.id, f.querySelector(`input[name="${c.id}"]:checked`)?.value]));
+  const ligarDicas = () => { const b = document.getElementById("dica"); if (b) b.onclick = () => pedirDica(o); };
+  ligarDicas();
+  f.noValidate = true; f.onsubmit = (e) => { e.preventDefault(); S.sala ? votar(o, valores(), [...sel]) : conferir(o, valores(), [...sel]); };
+  if (!S.sala) return;
+  // ── sala: painel de votos e dicas compartilhadas, atualizados ao vivo ──
+  const usarVoto = (v) => {
+    for (const c of o.campos) { const r = f.querySelector(`input[name="${c.id}"][value="${v.campos[c.id]}"]`); if (r) r.checked = true; }
+    (S.est.campos ||= {})[o.n] = { ...v.campos };
+    sel.clear(); v.provas.forEach((id) => sel.add(id)); memo(); desenhaMarcadas(); desenhaLista();
+    document.getElementById("conf-sala")?.scrollIntoView({ block: "center" }); aviso("Voto copiado. Confira e toque em “Conferir a resposta da sala”.");
+  };
+  const ligarPainel = () => {
+    document.getElementById("revelar")?.addEventListener("click", () => enviar({ t: "revelar", n: o.n }));
+    document.getElementById("nova-vot")?.addEventListener("click", () => { if (confirm("Começar uma nova votação? Os votos atuais serão apagados.")) enviar({ t: "nova-votacao", n: o.n }); });
+    document.getElementById("conf-sala")?.addEventListener("click", () => conferir(o, valores(), [...sel]));
+    document.querySelectorAll("[data-usar]").forEach((b) => (b.onclick = () => { const v = S.sala.est?.votos?.[o.n]?.[b.dataset.usar]; if (v && v !== true) usarVoto(v); }));
+  };
+  ligarPainel();
+  let dicasVistas = usadas;
+  S.sala.aoMudar = () => {
+    if (S.conteudos[o.n]) return;
+    document.getElementById("painel-votos").innerHTML = painelVotos(o); ligarPainel();
+    document.getElementById("enviar").textContent = S.sala.est?.votos?.[o.n]?.[PID] ? "Mudar meu voto" : "Enviar meu voto";
+    const d = S.est.dicas[o.n] || 0;
+    if (d !== dicasVistas) { dicasVistas = d; document.getElementById("caixa-dicas").innerHTML = htmlDicas(o); ligarDicas(); document.querySelector(".dicas .dica:last-child")?.scrollIntoView({ block: "center" }); }
+  };
 }
-function pedirDica(o) { S.est.dicas[o.n] = Math.min(3, (S.est.dicas[o.n] || 0) + 1); guarda(); desenhaTela(S.tela); setTimeout(() => document.querySelector(".dicas .dica:last-child")?.scrollIntoView({ block: "center" }), 50); }
+function htmlDicas(o) {
+  const usadas = S.est.dicas[o.n] || 0;
+  return `<button type="button" class="btn btn-g" id="dica" ${usadas >= 3 ? "disabled" : ""}>${usadas >= 3 ? `${S.sala ? "A sala" : "Você"} já usou as 3 dicas` : `${S.sala ? "Pedir dica para a sala" : "Pedir dica"} (${usadas} de 3 usadas)`}</button>
+    <div class="dicas">${o.dicas.slice(0, usadas).map((d, i) => `<div class="dica"><b>DICA ${i + 1}</b> ${esc(d)}</div>`).join("")}</div>`;
+}
+function pedirDica(o) {
+  if (S.sala) { if (confirm("A dica vai aparecer para todo mundo da sala. Pedir a dica?")) enviar({ t: "dica", n: o.n, k: (S.est.dicas[o.n] || 0) + 1 }); return; }
+  S.est.dicas[o.n] = Math.min(3, (S.est.dicas[o.n] || 0) + 1); guarda(); desenhaTela(S.tela); setTimeout(() => document.querySelector(".dicas .dica:last-child")?.scrollIntoView({ block: "center" }), 50); }
 
 // conferência (igual nos dois modos)
 async function conferir(o, valores, provas) {
@@ -337,22 +385,25 @@ async function conferir(o, valores, provas) {
   $r.className = "resposta"; $r.textContent = "Conferindo…";
   const canon = canonResposta(o.campos.map((c) => c.id), valores, provas);
   const salt = `${S.slug}|obj${o.n}`;
+  if (S.sala && !S.codigo) { $r.className = "resposta quase"; $r.textContent = "Só o celular de quem criou a sala pode enviar a resposta."; return; }
   if (o.verificacao.includes(await sha(`${salt}|v|${canon}`)) && (await desbloquear(o, canon))) {
     S.est.resolvidos[o.n] = canon;
+    if (S.sala) enviar({ t: "resolvido", n: o.n, chave: b64(await crypto.subtle.exportKey("raw", S.chaves[o.n])), fim: !atual() });
     if (!atual()) S.est.fim = Date.now();
     guarda(); carimbo();
     if (S.est.modo === "papel") return ir("papel");
     return mostraAcerto(o);
   }
   const qs = [...o.quase].sort((a, b) => b.chaves.length - a.chaves.length);
-  for (const q of qs) if ((await sha(`${salt}|q|${canonCampos(q.chaves, valores)}`)) === q.h) { $r.className = "resposta quase"; $r.textContent = q.msg; return; }
+  for (const q of qs) if ((await sha(`${salt}|q|${canonCampos(q.chaves, valores)}`)) === q.h) { $r.className = "resposta quase"; $r.textContent = q.msg; if (S.sala) enviar({ t: "tentativa", n: o.n, resultado: "quase", msg: q.msg }); return; }
   $r.className = "resposta errada"; $r.textContent = "Ainda não é isso. Releia os documentos com calma ou toque em “Pedir dica”.";
+  if (S.sala) enviar({ t: "tentativa", n: o.n, resultado: "errada", msg: "Ainda não é isso. Releiam os documentos com calma, conversem no chat ou peçam uma dica." });
 }
 function carimbo() { const el = document.createElement("div"); el.className = "selo-ok"; el.innerHTML = "<span>CONFIRMADO</span>"; document.body.appendChild(el); setTimeout(() => el.remove(), 2300); }
 function mostraAcerto(o) {
   const ct = S.conteudos[o.n];
   if (!atual()) return ir("final");
-  $app.innerHTML = `${cabecalhoCaso()}<section class="cartao acerto"><div class="selo-mini">CONFIRMADO</div><h2 class="h-grande">Você acertou o objetivo ${o.n}!</h2><p>${esc(ct.msg)}</p>
+  $app.innerHTML = `${cabecalhoCaso()}<section class="cartao acerto"><div class="selo-mini">CONFIRMADO</div><h2 class="h-grande">${S.sala ? "A sala acertou" : "Você acertou"} o objetivo ${o.n}!</h2><p>${esc(ct.msg)}</p>
     ${ct.bonus.length ? `<button type="button" class="btn btn-p btn-grande" id="ver-novas">Ver as provas novas (${ct.bonus.length})</button>` : ""}
     <button type="button" class="btn btn-g btn-grande" id="proximo">Ir para o objetivo ${atual().n}</button></section>${abasBaixo("objetivo")}`;
   ligarCabecalho(); window.scrollTo({ top: 0 });
@@ -550,9 +601,30 @@ async function telaFinal() {
   const v = await vitrine();
   const prox = v.casos.filter((c) => c.numero > S.caso.numero && c.slug !== S.slug)[0];
   const it = sol.interrogatorio;
-  const termo = { id: "Final", rotulo: "Interrogatório · 24/09", titulo: `Termo de interrogatório — ${it.declarante.split(",")[0]}`, tipo: "depoimento", origem: "final", conteudo: { documento: "TERMO DE INTERROGATÓRIO", declarante: it.declarante, data: it.data, qa: it.qa, audio: it.audio, foto: it.foto } };
+  const termo = { id: "Final", rotulo: `Interrogatório · ${it.data.split(",")[0]}`, titulo: `Termo de interrogatório — ${it.declarante.split(",")[0]}`, tipo: "depoimento", origem: "final", conteudo: { documento: "TERMO DE INTERROGATÓRIO", declarante: it.declarante, data: it.data, qa: it.qa, audio: it.audio, foto: it.foto } };
+  // 1º a confissão sozinha, no escuro (o suspense está no áudio: a confissão vem no fim). Sem transcrição quando há áudio.
+  if (!S.est.viuConfissao) {
+    document.body.classList.add("modo-confissao");
+    $app.innerHTML = `<section class="confissao">
+      <div class="carimbo-fim">CASO ENCERRADO</div>
+      <small>SALA DE INTERROGATÓRIO · ${esc(it.data)}</small>
+      <img class="conf-foto" data-midia="${esc(it.foto)}" alt="">
+      <h2>${esc(it.declarante)}</h2>
+      ${it.audio ? `<div class="audio-prova conf-audio" data-audio="${esc(it.audio)}"><button type="button" class="audio-play" aria-label="Ouvir a confissão">▶</button><div class="audio-info"><b>Ouvir a confissão</b><span class="audio-tempo">toque para ouvir · use fone ou aumente o volume</span></div></div>`
+        : `<div class="final-doc">${renderProva(termo)}</div>`}
+      <button type="button" class="btn btn-p btn-grande" id="ver-solucao">Ver como tudo aconteceu</button></section>`;
+    hidratar($app);
+    document.getElementById("ver-solucao").onclick = () => { S.est.viuConfissao = true; guarda(); document.body.classList.remove("modo-confissao"); if (tocando) tocando.pause(); telaFinal(); window.scrollTo({ top: 0 }); };
+    return;
+  }
+  document.body.classList.remove("modo-confissao");
   $app.innerHTML = `${cabecalhoCaso()}<section>
-  <div class="msg-ok fim"><b>CASO ENCERRADO.</b> Você resolveu o Caso Nº ${esc(S.caso.numero)}.</div>
+  <div class="msg-ok fim"><b>CASO ENCERRADO.</b> ${S.sala ? "A sala resolveu" : "Você resolveu"} o Caso Nº ${esc(S.caso.numero)}.</div>
+  <button type="button" class="btn btn-g" id="ouvir-de-novo">${it.audio ? "▶ Ouvir a confissão de novo" : "Ler o interrogatório de novo"}</button>
+  <article class="solucao"><h2>O que aconteceu</h2>${sol.relato.map((p) => `<p>${esc(p)}</p>`).join("")}
+  <h3>Como cada pista levava à verdade</h3><ul>${sol.pistas.map(([id, t]) => `<li><b>${esc(id)}</b> ${esc(t)}</li>`).join("")}</ul>
+  <h3>Os inocentes</h3><ul>${sol.suspeitos.filter((s) => s.id !== sol.verdade.culpado).map((s) => `<li><b>${esc(s.nome)}</b><br>Segredo: ${esc(s.segredo)}<br>Por que é inocente: ${esc(s.inocenta)}</li>`).join("")}</ul>
+  <h3>Linha do tempo real</h3><table class="doc-tab"><tbody>${sol.verdade.linha_do_tempo.map(([h, f]) => `<tr><td><b>${esc(h)}</b></td><td>${esc(f)}</td></tr>`).join("")}</tbody></table></article>
   <h2 class="h-sec">Relatório do detetive</h2>
   <div class="relatorio"><div><b>${mins} min</b>tempo</div><div><b>${dicas}</b>dicas</div><div><b>${tent}</b>tentativas</div></div>
   <div class="nivel">Nível: <b>${nivel(dicas)}</b></div>
@@ -560,15 +632,10 @@ async function telaFinal() {
   <button type="button" class="btn btn-g" id="desafio">Desafiar um amigo</button>
   ${ult.impressoSolucao ? `<button type="button" class="btn btn-g" id="imp-sol">Imprimir a solução</button>` : ""}
   <div id="share-area"></div>
-  <h2 class="h-sec">A confissão</h2>
-  <div class="final-doc">${renderProva(termo)}</div>
-  <article class="solucao"><h2>O que aconteceu</h2>${sol.relato.map((p) => `<p>${esc(p)}</p>`).join("")}
-  <h3>Como cada pista levava à verdade</h3><ul>${sol.pistas.map(([id, t]) => `<li><b>${esc(id)}</b> ${esc(t)}</li>`).join("")}</ul>
-  <h3>Os inocentes</h3><ul>${sol.suspeitos.filter((s) => s.id !== sol.verdade.culpado).map((s) => `<li><b>${esc(s.nome)}</b><br>Segredo: ${esc(s.segredo)}<br>Por que é inocente: ${esc(s.inocenta)}</li>`).join("")}</ul>
-  <h3>Linha do tempo real</h3><table class="doc-tab"><tbody>${sol.verdade.linha_do_tempo.map(([h, f]) => `<tr><td><b>${esc(h)}</b></td><td>${esc(f)}</td></tr>`).join("")}</tbody></table></article>
   ${prox ? `<aside class="proximo" style="--acento:${esc(prox.acento)}"><small>PRÓXIMO ARQUIVO · CASO Nº ${esc(prox.numero)}</small><h3>${esc(prox.titulo)}</h3><p>${esc(prox.sinopse)}</p>
     ${prox.disponivel ? `<a class="btn btn-p btn-grande" href="${esc(prox.compra)}">Quero investigar este caso</a>` : `<span class="teaser">Em breve. Siga ${esc(v.perfil)} para saber quando abrir.</span>`}</aside>` : ""}</section>`;
   ligarCabecalho(); hidratar($app);
+  document.getElementById("ouvir-de-novo").onclick = () => { S.est.viuConfissao = false; guarda(); telaFinal(); window.scrollTo({ top: 0 }); };
   const texto = `Resolvi o Caso Nº ${S.caso.numero} do Arquivo Álibi em ${mins} min com ${dicas} ${dicas === 1 ? "dica" : "dicas"}. Nível: ${nivel(dicas)}. Você resolveria? ${v.perfil}`;
   document.getElementById("compart").onclick = async () => mostraImagem(await imagemResultado(mins, dicas));
   document.getElementById("imp-sol")?.addEventListener("click", () => baixar(ult.impressoSolucao.pdf, nomeArq("solucao")));
@@ -606,10 +673,320 @@ async function imagemResultado(mins, dicas) {
 }
 function wrap(g, txt, x, y, max, lh) { const ps = txt.split(" "); let l = ""; for (const p of ps) { const t = l ? l + " " + p : p; if (g.measureText(t).width > max && l) { g.fillText(l, x, y); y += lh; l = p; } else l = t; } g.fillText(l, x, y); }
 
+// ══ SALAS EM GRUPO ══════════════════════════════════════════════════════════
+// Quem comprou cria a sala; até 7 amigos entram de graça (QR Code, link ou código de 6 letras).
+// A central (Cloudflare) guarda só o estado da sala: quem está, votos, chat, dicas e as chaves dos objetivos já resolvidos.
+const PID = (() => { const novo = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => "abcdefghjkmnpqrstuvwxyz23456789"[x % 31]).join(""); try { let p = localStorage.getItem("arquivo-alibi:pid"); if (!p) { p = novo(); localStorage.setItem("arquivo-alibi:pid", p); } return p; } catch { return novo(); } })();
+const salaAtiva = {
+  ler: () => { try { return JSON.parse(localStorage.getItem("arquivo-alibi:sala") || "null"); } catch { return null; } },
+  gravar: (v) => { try { v ? localStorage.setItem("arquivo-alibi:sala", JSON.stringify(v)) : localStorage.removeItem("arquivo-alibi:sala"); } catch {} },
+};
+const nomeSalvo = { ler: () => { try { return localStorage.getItem("arquivo-alibi:nome") || ""; } catch { return ""; } }, gravar: (v) => { try { localStorage.setItem("arquivo-alibi:nome", v); } catch {} } };
+const servidor = async () => (await vitrine()).salas;
+const linkSala = (id) => `${location.origin}${location.pathname}?sala=${id}`;
+const iniciais = (nome) => String(nome || "?").trim().split(/\s+/).slice(0, 2).map((p) => p[0] || "").join("").toUpperCase();
+const pessoasSala = () => Object.entries(S.sala?.est?.pessoas || {});
+const nomeAnfitriao = () => pessoasSala().find(([, p]) => p.host)?.[1].nome || "quem criou a sala";
+const rotuloSala = () => { const n = pessoasSala().length; return `Sala ${S.sala.id} · ${n} ${n === 1 ? "pessoa" : "pessoas"}`; };
+const enviar = (m) => { try { if (S.sala?.ws?.readyState === 1) S.sala.ws.send(JSON.stringify(m)); } catch {} };
+const iniDoc = (id) => { const ps = S.sala?.est?.pessoas || {}; return (S.sala?.est?.abertos?.[id] || []).filter((pid) => ps[pid]).map((pid) => iniciais(ps[pid].nome)).join(" "); };
+function marcaAberto(id) { const a = S.sala?.est?.abertos; if (!a) return; const l = (a[id] ||= []); if (!l.includes(PID)) l.push(PID); atualizaIniciais(); }
+const atualizaIniciais = () => document.querySelectorAll("[data-ini]").forEach((el) => (el.textContent = iniDoc(el.dataset.ini)));
+const naoLidas = () => (S.sala?.est?.chat || []).filter((c) => c.h > (S.sala.lidoAte || 0) && c.pid !== PID).length;
+const QR = (txt) => { const q = qrcode(0, "M"); q.addData(txt); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); };
+
+function passosGrupo() {
+  const passos = [
+    ["Quem comprou cria a sala", "Toque em <b>Criar a sala</b> e escreva seu nome. Aparecem na tela um QR Code, um link e um código de 6 letras."],
+    ["Os amigos entram", "Eles leem o QR Code com a câmera do celular, tocam no link que você mandou ou digitam o código no site. Só precisam escrever o nome. Até 8 pessoas, contando você."],
+    ["Começar o jogo", "Quando todo mundo aparecer na lista, quem criou a sala toca em <b>Começar o jogo</b>. O caso abre para todos ao mesmo tempo."],
+    ["Cada um investiga no seu celular", "Todos veem os mesmos documentos. Ao lado de cada um aparecem as iniciais de quem já leu. Dividam as provas e conversem no <b>Chat</b>."],
+    ["Todos votam em segredo", "Cada um escolhe a resposta, marca as provas e toca em <b>Enviar meu voto</b>. Ninguém vê o voto dos outros antes da hora."],
+    ["Quem criou a sala revela", "Os votos aparecem lado a lado. Vocês decidem juntos e quem criou a sala envia a resposta. Acertou? As provas novas abrem para todo mundo."],
+  ];
+  return `<ol class="passos-grupo">${passos.map(([t, d]) => `<li><b>${t}</b><p>${d}</p></li>`).join("")}</ol>`;
+}
+const COMBINADOS = `<div class="segredo"><b>Combinados que deixam o jogo melhor</b><ul class="combinados">
+  <li>Só vale prova. “Ele tem cara de culpado” não conta.</li>
+  <li>Ninguém vota antes de ler os registros (câmeras, celulares, recibos).</li>
+  <li>Quem criou a sala só revela quando todos votarem, a não ser que o grupo combine encerrar o tempo.</li>
+  <li>No final, leiam a solução juntos, em voz alta.</li></ul></div>
+  <details class="dividir"><summary>Como dividir as provas</summary><table class="doc-tab"><tbody>
+  <tr><td><b>2 pessoas</b></td><td>Uma nos depoimentos, outra nos registros. Troquem na metade.</td></tr>
+  <tr><td><b>3 ou 4</b></td><td>Depoimentos · registros · laudos e fotos · documentos.</td></tr>
+  <tr><td><b>5 a 8</b></td><td>Uma categoria para cada um. Uma pessoa monta a linha do tempo.</td></tr></tbody></table></details>`;
+
+// tela do comprador: ensina e cria a sala
+function telaGrupo() {
+  if (!S.codigo || S.sala) return ir(S.sala ? "sala" : entrada());
+  $app.innerHTML = `${cabecalhoCaso()}<section class="cartao grupo">
+    <small class="eyebrow">JOGAR EM GRUPO</small><h2 class="h-grande">Como jogar em grupo</h2>
+    <p class="lead">Uma sala junta até 8 detetives, cada um no seu celular. Só você precisa ter comprado: os amigos jogam de graça na sua sala.</p>
+    ${passosGrupo()}${COMBINADOS}
+    <form id="f-sala" class="form-sala"><label class="rotulo" for="nome-sala">Seu primeiro nome</label>
+      <input id="nome-sala" class="campo-nome" maxlength="20" autocomplete="given-name" value="${esc(nomeSalvo.ler())}" placeholder="Como o grupo vai te chamar">
+      <button class="btn btn-p btn-grande" id="criar-sala">Criar a sala</button><p class="erro" id="err-sala" role="alert"></p></form>
+    <p class="intro">A sala fica aberta por 24 horas. Cada compra pode criar até 5 salas.</p>
+    <button type="button" class="link" id="sozinho">Prefiro jogar sozinho</button></section>`;
+  ligarCabecalho();
+  document.getElementById("sozinho").onclick = () => ir(S.est.modo ? entrada() : "modo");
+  document.getElementById("f-sala").onsubmit = async (e) => {
+    e.preventDefault();
+    const nome = document.getElementById("nome-sala").value.trim(), err = document.getElementById("err-sala"), bt = document.getElementById("criar-sala");
+    if (!nome) { err.textContent = "Escreva o seu nome."; return; }
+    nomeSalvo.gravar(nome); bt.disabled = true; err.textContent = "Criando a sala…";
+    try { await criarSala(nome); ir("sala"); }
+    catch (x) { err.textContent = x.message || "Não deu para criar a sala agora. Tente de novo em instantes."; bt.disabled = false; }
+  };
+}
+async function criarSala(nome) {
+  const srv = await servidor();
+  const prova = await sha(`alibi-sala|${S.slug}|${S.codigo}`);
+  const chave = b64(await crypto.subtle.exportKey("raw", S.chaveCaso));
+  let r, d = {};
+  try { r = await fetch(`${srv}/salas`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: S.slug, prova, nome, chave, disp: PID }) }); d = await r.json(); }
+  catch { throw new Error("Sem conexão com a central das salas. Confira a internet e tente de novo."); }
+  if (!r.ok) throw new Error(d.erro || "Não deu para criar a sala agora. Tente de novo em instantes.");
+  const info = { id: d.sala, slug: S.slug, nome, token: d.token };
+  salaAtiva.gravar(info);
+  await entrarNaSala(info);
+}
+
+// conexão em tempo real (reconecta sozinha se a internet cair ou o celular bloquear a tela)
+async function entrarNaSala(info) {
+  if (S.sala) { S.sala.saindo = true; try { S.sala.ws?.close(); } catch {} }
+  S.sala = { ...info, host: false, est: null, pronto: false, fila: Promise.resolve(), lidoAte: Date.now() - 1, aoMudar: null, tentativa: 0 };
+  await conectar(S.sala);
+}
+function conectar(sala) {
+  return new Promise(async (ok, falha) => {
+    let feito = false;
+    const fim = (e) => { if (feito) return; feito = true; e ? falha(e) : ok(); };
+    const u = new URL(`${(await servidor()).replace(/^http/, "ws")}/salas/${sala.id}/ws`);
+    u.searchParams.set("pid", PID); u.searchParams.set("nome", sala.nome); if (sala.token) u.searchParams.set("token", sala.token);
+    let ws; try { ws = new WebSocket(u); } catch (e) { return fim(e); }
+    sala.ws = ws;
+    const t = setTimeout(() => { if (!feito) { try { ws.close(); } catch {} fim(new Error("A sala demorou para responder.")); } }, 15000);
+    ws.onmessage = (ev) => {
+      if (ev.data === "pong") return;
+      let m; try { m = JSON.parse(ev.data); } catch { return; }
+      sala.fila = sala.fila.then(async () => {
+        if (S.sala !== sala) return;
+        if (m.t === "bem-vindo") { sala.host = !!m.host; if (!sala.pronto) await prepararSala(sala, m.chave); }
+        else if (m.t === "estado") { await aplicarEstado(sala, m); if (sala.pronto) { clearTimeout(t); sala.tentativa = 0; document.body.classList.remove("sala-off"); fim(); } }
+      }).catch((e) => { console.error(e); fim(e); });
+    };
+    ws.onclose = () => {
+      clearTimeout(t);
+      if (!feito) return fim(new Error("Não deu para entrar na sala."));
+      if (S.sala !== sala || sala.ws !== ws || sala.saindo) return;
+      document.body.classList.add("sala-off");
+      setTimeout(() => religar(sala), 800);
+    };
+  });
+}
+async function religar(sala) {
+  if (S.sala !== sala || sala.saindo || sala.religando) return;
+  sala.religando = true;
+  try { await conectar(sala); sala.religando = false; }
+  catch {
+    sala.religando = false;
+    const r = await fetch(`${await servidor()}/salas/${sala.id}`).catch(() => null);
+    if (r && r.status === 404) return sairDaSala("Essa sala foi encerrada.");
+    setTimeout(() => religar(sala), Math.min(15000, 1000 * 2 ** sala.tentativa++));
+  }
+}
+setInterval(() => { if (S.sala?.ws?.readyState === 1) try { S.sala.ws.send("ping"); } catch {} }, 25000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.sala && S.sala.ws?.readyState > 1) religar(S.sala); });
+
+async function prepararSala(sala, chaveB64) {
+  const pacote = await (await fetch(`data/${sala.slug}.json`)).json();
+  const chave = await chaveBruta(unb64(chaveB64));
+  const caso = await decifrar(chave, pacote.caso);
+  const armazem = `sala-${sala.id}`;
+  const est = { resolvidos: {}, dicas: {}, tentativas: {}, sel: {}, campos: {}, tempo: {}, notas: "", inicio: Date.now(), fim: null, briefing: false, papel: { baixou: false, continuou: {} }, ...(carregar(armazem) || {}), modo: "tela", semComo: true };
+  est.resolvidos = {};
+  const codigo = sala.host ? carregar(sala.slug)?.codigo || null : null;
+  Object.assign(S, { slug: sala.slug, codigo, caso, chaveCaso: chave, pacote, est, armazem, conteudos: {}, chaves: {}, filtro: "todas", busca: "", realce: null });
+  sala.pronto = true; sala.aplicado = false;
+}
+async function aplicarEstado(sala, m) {
+  const ant = sala.est; sala.est = m;
+  if (m.encerrada || m.aberta === false) return sairDaSala("Quem criou a sala encerrou o jogo.");
+  if (!sala.pronto) return;
+  const inicial = !sala.aplicado; sala.aplicado = true;
+  let novo = null;
+  for (const o of S.caso.objetivos) if (m.chaves?.[o.n] && !S.conteudos[o.n]) {
+    const k = await chaveBruta(unb64(m.chaves[o.n]));
+    S.conteudos[o.n] = await decifrar(k, S.pacote.blocos[o.n]); S.chaves[o.n] = k;
+    if (!S.est.resolvidos[o.n]) { S.est.resolvidos[o.n] = true; novo = o; }
+  }
+  for (const o of S.caso.objetivos) if (m.resolvidos?.[o.n] && S.conteudos[o.n]) S.est.resolvidos[o.n] ||= true;
+  S.est.dicas = { ...(m.dicas || {}) };
+  if (!atual()) S.est.fim ||= Date.now();
+  guarda();
+  if (inicial) return;
+  if (novo && m.iniciado) { carimbo(); if (!atual()) return ir("final"); if (!["sala", "briefing"].includes(S.tela)) return mostraAcerto(novo); }
+  if (!ant?.iniciado && m.iniciado && S.tela === "sala") return ir(!S.est.briefing ? "briefing" : entrada());
+  // atualizações leves, sem redesenhar a tela (não apaga o que a pessoa está digitando)
+  const chip = document.querySelector("#ir-sala span"); if (chip) chip.textContent = rotuloSala();
+  const nl = document.getElementById("nao-lidas"); if (nl) nl.textContent = naoLidas() || "";
+  atualizaIniciais();
+  S.sala.aoMudar?.();
+}
+function sairDaSala(msg) {
+  const sala = S.sala; if (!sala) return;
+  sala.saindo = true; try { sala.ws?.close(); } catch {}
+  salaAtiva.gravar(null);
+  Object.assign(S, { sala: null, armazem: null, slug: null, caso: null });
+  document.body.classList.remove("sala-off", "com-abas");
+  if (msg) aviso(msg);
+  history.replaceState(null, "", `${location.pathname}#/`); rota();
+}
+async function retomarSala(at, tela) {
+  try { await entrarNaSala(at); }
+  catch {
+    const r = await fetch(`${await servidor()}/salas/${at.id}`).catch(() => null);
+    if (S.sala) S.sala.saindo = true;
+    S.sala = null; S.armazem = null;
+    if (r && r.status === 404) { salaAtiva.gravar(null); aviso("Essa sala foi encerrada."); }
+    return false;
+  }
+  const destino = !S.sala.est?.iniciado ? "sala" : tela && tela !== "grupo" ? tela : !S.est.briefing ? "briefing" : entrada();
+  const h = `#/caso/${S.slug}/${destino}`;
+  if (location.hash === h) desenhaTela(destino); else location.hash = h;
+  return true;
+}
+
+// sala de espera (e, durante o jogo, a tela para chamar mais gente ou sair)
+function telaSala() {
+  const sala = S.sala; if (!sala) return ir(entrada());
+  const m = sala.est || {}, comecou = !!m.iniciado, link = linkSala(sala.id);
+  const convite = `Bora investigar o Caso Nº ${S.caso.numero}, “${S.caso.titulo}”, comigo no Arquivo Álibi? Entre na sala: ${link} (código ${sala.id})`;
+  $app.innerHTML = `${cabecalhoCaso()}<section class="cartao sala">
+    <small class="eyebrow">SALA ${esc(sala.id)}</small>
+    <h2 class="h-grande">${comecou ? "Sala do caso" : sala.host ? "Chame os amigos" : `Você está na sala de ${esc(nomeAnfitriao())}`}</h2>
+    <div class="convite">
+      <div class="qr" role="img" aria-label="QR Code da sala ${esc(sala.id)}">${QR(link)}</div>
+      <p class="qr-leg">Aponte a câmera do celular para entrar</p>
+      <div class="cod-sala"><small>CÓDIGO DA SALA</small><b>${esc(sala.id.slice(0, 3))} ${esc(sala.id.slice(3))}</b></div>
+      <div class="convite-botoes">
+        <a class="btn btn-zap" href="https://wa.me/?text=${encodeURIComponent(convite)}" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+        <button type="button" class="btn btn-g" id="copiar-link">Copiar link</button>
+        ${navigator.share ? `<button type="button" class="btn btn-g" id="compart-sala">Compartilhar</button>` : ""}
+      </div>
+    </div>
+    <h3 class="h-sec">Na sala (<span id="n-sala">${pessoasSala().length}</span> de 8)</h3>
+    <ul class="lista-sala" id="lista-sala"></ul>
+    ${comecou ? `<button type="button" class="btn btn-p btn-grande" id="voltar-jogo">Voltar para o jogo</button>`
+      : sala.host ? `<button type="button" class="btn btn-p btn-grande" id="comecar-sala">Começar o jogo</button><p class="intro">Espere todo mundo aparecer na lista. Quem chegar depois também consegue entrar.</p>`
+      : `<div class="espera"><span class="pontos" aria-hidden="true"><i></i><i></i><i></i></span>Esperando ${esc(nomeAnfitriao())} começar o jogo…</div><details class="dividir" open><summary>Enquanto isso: como funciona</summary>${passosGrupo()}</details>`}
+    <button type="button" class="link sair" id="sair-sala">${sala.host ? "Encerrar a sala para todos" : "Sair da sala"}</button></section>`;
+  ligarCabecalho();
+  const lista = () => {
+    const ps = pessoasSala();
+    document.getElementById("n-sala").textContent = ps.length;
+    document.getElementById("lista-sala").innerHTML = ps.map(([pid, p]) => `<li class="${p.on ? "on" : "off"}"><span class="ini">${esc(iniciais(p.nome))}</span><span class="nome">${esc(p.nome)}${pid === PID ? " (você)" : ""}</span>${p.host ? `<em>criou a sala</em>` : ""}${p.on ? "" : `<em class="fora">fora</em>`}</li>`).join("");
+  };
+  lista(); sala.aoMudar = lista;
+  document.getElementById("copiar-link").onclick = async () => { try { await navigator.clipboard.writeText(link); aviso("Link copiado. Cole no grupo dos amigos."); } catch { prompt("Copie o link da sala:", link); } };
+  document.getElementById("compart-sala")?.addEventListener("click", async () => { try { await navigator.share({ title: "Arquivo Álibi", text: convite, url: link }); } catch {} });
+  document.getElementById("comecar-sala")?.addEventListener("click", (e) => { e.target.disabled = true; e.target.textContent = "Abrindo o caso…"; enviar({ t: "iniciar" }); });
+  document.getElementById("voltar-jogo")?.addEventListener("click", () => ir(!S.est.briefing ? "briefing" : entrada()));
+  document.getElementById("sair-sala").onclick = () => {
+    if (sala.host) { if (!confirm("Encerrar a sala? Todo mundo sai do jogo e a sala não pode ser aberta de novo.")) return; enviar({ t: "encerrar" }); setTimeout(() => sairDaSala("Sala encerrada."), 400); }
+    else if (confirm("Sair da sala? Você pode voltar depois pelo mesmo link.")) sairDaSala();
+  };
+}
+
+// chat da sala (só texto)
+function telaChat() {
+  if (!S.sala) return ir(entrada());
+  $app.innerHTML = `${cabecalhoCaso()}<section class="chat"><h2 class="h-sec">Chat da sala</h2>
+    <div class="chat-lista" id="chat-lista" aria-live="polite"></div>
+    <form id="f-chat" class="chat-form"><input id="chat-txt" maxlength="300" autocomplete="off" placeholder="Escreva para a sala" aria-label="Mensagem"><button class="btn btn-p">Enviar</button></form>
+    <p class="intro">Só texto. Links não aparecem no chat.</p></section>${abasBaixo("chat")}`;
+  ligarCabecalho();
+  const box = document.getElementById("chat-lista");
+  const desenha = () => {
+    const l = S.sala.est?.chat || [];
+    const perto = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    box.innerHTML = l.length ? l.map((c) => `<div class="msg${c.pid === PID ? " minha" : ""}"><b>${esc(c.de)}</b><p>${esc(c.txt)}</p><small>${new Date(c.h).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small></div>`).join("") : `<p class="vazio">Ninguém escreveu ainda. Que tal combinar quem lê o quê?</p>`;
+    if (perto || !desenha.feito) box.scrollTop = box.scrollHeight; desenha.feito = true;
+    S.sala.lidoAte = Math.max(S.sala.lidoAte || 0, ...l.map((c) => c.h)); const nl = document.getElementById("nao-lidas"); if (nl) nl.textContent = "";
+  };
+  desenha(); S.sala.aoMudar = desenha;
+  document.getElementById("f-chat").onsubmit = (e) => { e.preventDefault(); const i = document.getElementById("chat-txt"); const txt = i.value.trim(); if (!txt) return; enviar({ t: "chat", txt }); i.value = ""; i.focus(); };
+}
+
+// voto secreto (todos, inclusive quem criou a sala)
+function votar(o, valores, provas) {
+  const $r = document.getElementById("resp");
+  const falta = o.campos.find((c) => !valores[c.id]);
+  if (falta) { $r.className = "resposta quase"; $r.textContent = `Escolha uma resposta em “${falta.label}”.`; return; }
+  if (provas.length !== o.n_provas) { $r.className = "resposta quase"; $r.textContent = `Marque ${o.n_provas} provas. Você marcou ${provas.length}.`; return; }
+  if (S.sala.est?.revelado?.[o.n]) { $r.className = "resposta quase"; $r.textContent = "Os votos já foram revelados. Se quiser votar de novo, peça para quem criou a sala começar uma nova votação."; return; }
+  enviar({ t: "voto", n: o.n, campos: valores, provas });
+  $r.className = "resposta ok"; $r.textContent = "Voto enviado em segredo. Você pode mudar até os votos serem revelados.";
+}
+function painelVotos(o) {
+  const m = S.sala.est || {}, ps = m.pessoas || {}, vs = m.votos?.[o.n] || {}, rev = !!m.revelado?.[o.n], tent = m.tentativa?.[o.n];
+  const gente = Object.entries(ps), votaram = gente.filter(([pid]) => vs[pid]).length, quem = esc(nomeAnfitriao());
+  const txtVoto = (v) => o.campos.map((c) => esc(c.opcoes.find((x) => x.id === v.campos?.[c.id])?.texto || "—")).join(" · ");
+  let h = `<div class="votos-cab"><b>Votos da sala</b><span>${votaram} de ${gente.length} ${votaram === 1 ? "votou" : "votaram"}</span></div>`;
+  if (!rev) h += `<ul class="votos-quem">${gente.map(([pid, p]) => `<li class="${vs[pid] ? "votou" : ""}"><span class="ini">${esc(iniciais(p.nome))}</span>${esc(p.nome)}${pid === PID ? " (você)" : ""}<em>${vs[pid] ? "votou" : "pensando…"}</em></li>`).join("")}</ul>`;
+  else h += `<div class="votos-abertos">${gente.filter(([pid]) => vs[pid] && vs[pid] !== true).map(([pid, p]) => `<div class="voto"><b>${esc(p.nome)}</b><p>${txtVoto(vs[pid])}</p><div class="voto-provas">${vs[pid].provas.map((id) => `<span class="pill">${esc(id)}</span>`).join("")}</div>${S.sala.host ? `<button type="button" class="btn-mini" data-usar="${esc(pid)}">Usar este voto</button>` : ""}</div>`).join("") || `<p class="vazio">Ninguém votou.</p>`}</div>`;
+  if (tent) h += `<div class="resposta ${tent.resultado === "quase" ? "quase" : "errada"}"><b>Resposta da sala:</b> ${esc(tent.msg)}</div>`;
+  if (S.sala.host) h += rev
+    ? `<button type="button" class="btn btn-p btn-grande" id="conf-sala">Conferir a resposta da sala</button><p class="intro">Usa a resposta e as provas marcadas lá em cima. Toque em “Usar este voto” para copiar o voto de alguém.</p><button type="button" class="btn btn-g" id="nova-vot">Nova votação</button>`
+    : `<button type="button" class="btn btn-s btn-grande" id="revelar" ${votaram ? "" : "disabled"}>Revelar os votos (${votaram} de ${gente.length})</button><p class="intro">Espere todo mundo votar antes de revelar.</p>`;
+  else h += `<p class="intro">${rev ? `${quem} vai enviar a resposta da sala.` : `Os votos aparecem quando ${quem} revelar.`}</p>`;
+  return h;
+}
+
+// convidado: abre pelo QR Code, pelo link (?sala=CODIGO) ou digitando o código
+async function telaEntrar(id) {
+  S.tela = "entrar"; document.body.classList.remove("na-vitrine", "com-abas");
+  const v = await vitrine();
+  let info;
+  try { const r = await fetch(`${v.salas}/salas/${id}`); info = await r.json(); if (!r.ok) throw new Error(info.erro); }
+  catch (e) { return telaHome(e.message && !/fetch/i.test(e.message) ? e.message : "Não deu para abrir essa sala. Confira o código e a internet."); }
+  const c = v.casos.find((x) => x.slug === info.slug) || {};
+  const cheia = info.pessoas >= info.max;
+  $app.innerHTML = `<section class="cartao centro entrar-sala">
+    ${c.capa ? `<img class="capa-sala" src="${esc(c.capa)}" alt="">` : ""}
+    <small class="eyebrow">CONVITE · SALA ${esc(id)}</small>
+    <h2 class="h-grande">${esc(info.anfitriao)} chamou você para investigar</h2>
+    <p class="lead">Caso Nº ${esc(c.numero || "")} · ${esc(c.titulo || "")}</p>
+    <p class="intro">${info.pessoas} de ${info.max} pessoas na sala. Você não paga nada.</p>
+    ${cheia ? `<p class="erro">Essa sala já está cheia (8 pessoas).</p>` : `<form id="f-entrar" class="form-sala"><label class="rotulo" for="nome-entrar">Seu primeiro nome</label>
+      <input id="nome-entrar" class="campo-nome" maxlength="20" autocomplete="given-name" value="${esc(nomeSalvo.ler())}" placeholder="Como o grupo vai te chamar">
+      <button class="btn btn-p btn-grande" id="bt-entrar">Entrar na sala</button><p class="erro" id="err-entrar" role="alert"></p></form>`}
+    <a class="link" href="#/">Ir para o início</a></section>`;
+  window.scrollTo({ top: 0 });
+  document.getElementById("f-entrar")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nome = document.getElementById("nome-entrar").value.trim(), err = document.getElementById("err-entrar"), bt = document.getElementById("bt-entrar");
+    if (!nome) { err.textContent = "Escreva o seu nome."; return; }
+    nomeSalvo.gravar(nome); bt.disabled = true; err.textContent = "Entrando…";
+    const at = { id, slug: info.slug, nome };
+    try { await entrarNaSala(at); salaAtiva.gravar(at); }
+    catch { if (S.sala) S.sala.saindo = true; S.sala = null; err.textContent = "Não deu para entrar. A sala pode estar cheia ou ter sido encerrada."; bt.disabled = false; return; }
+    location.hash = `#/caso/${info.slug}/${S.sala.est?.iniciado ? (!S.est.briefing ? "briefing" : entrada()) : "sala"}`;
+  });
+}
+
 // ── rotas: #/  ·  #/caso/<slug>/<tela>  ·  ?c=CODIGO (botão da Kiwify / QR) ──
 async function rota() {
+  await vitrine().catch(() => {});
   while (pilha.length) pilha.pop().fecharSemHistorico();
-  const cod = new URLSearchParams(location.search).get("c");
+  const qs = new URLSearchParams(location.search), cod = qs.get("c"), convite = qs.get("sala");
+  if (convite) {
+    history.replaceState(null, "", location.pathname);
+    const id = normCodigo(convite).slice(0, 6), at = salaAtiva.ler();
+    if (at?.id === id && (await retomarSala(at))) return;
+    return telaEntrar(id);
+  }
   if (cod) {
     history.replaceState(null, "", location.pathname);
     const v = await vitrine(); const c = casoPorCodigo(v, cod);
@@ -619,10 +996,13 @@ async function rota() {
   const m = location.hash.match(/^#\/caso\/([\w-]+)(?:\/(\w+))?/);
   if (m) {
     if (S.slug === m[1] && S.caso) return desenhaTela(m[2] || entrada());
+    const at = salaAtiva.ler();
+    if (at?.slug === m[1] && (await retomarSala(at, m[2]))) return;
     const salvo = carregar(m[1]);
     if (salvo?.codigo && (await abrirCaso(m[1], salvo.codigo, m[2]))) return;
     history.replaceState(null, "", `${location.pathname}#/`);
   }
+  if (S.sala) { S.sala.saindo = true; try { S.sala.ws?.close(); } catch {} S.sala = null; S.armazem = null; }
   S.slug = null; S.caso = null; document.body.classList.remove("com-abas"); telaHome();
 }
 // aba já ativa no endereço (ex.: tela de acerto em /objetivo): o toque precisa redesenhar a tela mesmo sem mudar o endereço

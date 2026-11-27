@@ -15,7 +15,7 @@ export function htmlVitrine(v, salvos, msgErro) {
   const cards = v.casos.map((c) => cardCaso(c)).join("");
   return `
 <div class="vt">
-  <div class="vt-topbar">${n} ${n === 1 ? "caso pronto" : "casos prontos"} para jogar · Sem aplicativo · No celular ou no papel · 1 a 4 jogadores</div>
+  <div class="vt-topbar">${n} ${n === 1 ? "caso pronto" : "casos prontos"} para jogar · Sem aplicativo · No celular ou no papel · Sozinho ou em grupo de até 8</div>
 
   <section class="vt-hero">
     <div class="vt-hero-in">
@@ -69,7 +69,7 @@ export function htmlVitrine(v, salvos, msgErro) {
       <div class="vt-modos">
         <div class="vt-modo"><small>NA TELA</small><h3>Tudo no celular</h3><p>Pasta, áudios, anotações e linha do tempo no mesmo lugar. Pare quando quiser: o progresso fica salvo.</p></div>
         <div class="vt-modo"><small>NO PAPEL</small><h3>Imprima e espalhe na mesa</h3><p>Baixe o essencial para imprimir. O celular só serve para conferir as respostas e liberar as provas novas.</p></div>
-        <div class="vt-modo"><small>EM GRUPO</small><h3>Com amigos ou em família</h3><p>Na mesma mesa ou por chamada de vídeo: cada um fica com uma parte das provas e vocês montam a linha do tempo juntos.</p></div>
+        <div class="vt-modo"><small>EM GRUPO</small><h3>Sala de até 8, cada um no seu celular</h3><p>Quem comprou cria a sala e os amigos entram de graça pelo QR Code, pelo link ou pelo código. Todos leem a mesma pasta, conversam no chat e votam em segredo.</p></div>
       </div>
     </div>
   </section>
@@ -99,7 +99,8 @@ export function htmlVitrine(v, salvos, msgErro) {
         <small class="eyebrow">CENTRAL DE INVESTIGAÇÃO</small>
         <h2 class="vt-h2 claro">Já comprou? Abra o seu caso</h2>
         <p>O jeito mais fácil: toque no botão <b>“Começar a jogar”</b> na sua área de membros da Kiwify. Ou digite o código aqui:</p>
-        <form id="f-cod" class="form-cod"><label class="rotulo" for="cod">Código do caso</label>
+        <p>Foi convidado para uma sala? Digite o código de 6 letras da sala no mesmo campo.</p>
+        <form id="f-cod" class="form-cod"><label class="rotulo" for="cod">Código do caso ou da sala</label>
           <input class="campo-codigo" id="cod" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CASO-XXXX-XXXX" maxlength="24">
           <button class="btn btn-p btn-grande">Abrir meu caso</button>
           <p class="erro" id="err" role="alert">${esc(msgErro || "")}</p></form>
@@ -129,7 +130,9 @@ function cardCaso(c) {
 const FAQ = [
   ["Preciso baixar algum aplicativo?", "Não. Tudo abre no navegador do celular, do tablet ou do computador. Se preferir, você imprime as folhas e usa o celular só para conferir as respostas."],
   ["Quanto tempo dura um caso?", "De uma a duas horas para quem lê com calma. Dá para parar e voltar depois: o progresso fica salvo no aparelho."],
-  ["Quantas pessoas podem jogar?", "De 1 a 4 é o ideal. Em grupo, dividam as provas entre vocês e conversem antes de acusar."],
+  ["Quantas pessoas podem jogar?", "Sozinho ou em grupo. No modo em grupo, quem comprou cria uma sala de até 8 pessoas, cada uma no seu celular, na mesma mesa ou à distância."],
+  ["Como funciona a sala em grupo?", "Abra o seu caso e escolha “Em grupo”. Aparecem um QR Code, um link e um código de 6 letras: os amigos entram por qualquer um deles e só escrevem o nome. Quando todos estiverem na lista, você toca em “Começar o jogo”. Cada um vota em segredo, você revela os votos e envia a resposta da sala."],
+  ["Meus amigos precisam comprar?", "Não. Só quem cria a sala precisa ter o caso. Cada compra pode criar até 5 salas, e cada sala fica aberta por 24 horas."],
   ["E se eu errar?", "Você pode tentar de novo. O jogo diz quando você está perto, sem entregar a resposta. Se travar, peça uma dica."],
   ["Tem dicas?", "Tem, mas só se você pedir: 3 por objetivo, da mais leve à mais direta. O resultado final mostra quantas você usou."],
   ["Os casos são reais?", "Não. Pessoas, empresas, cidades e documentos são inventados. O formato imita uma investigação de verdade para os papéis parecerem reais."],

@@ -303,3 +303,82 @@ legend { font-size: 17px; }
 .segredo b { font-family: var(--f-impacto); text-transform: uppercase; font-size: 16px; } .segredo p { margin: 6px 0 0; font-size: 16px; line-height: 1.45; }
 .obj-lista { border: 1px solid #3A342E; border-radius: 8px; padding: 12px 14px; margin: 0 0 16px; font-size: 16px; }
 .obj-lista ol { margin: 6px 0; padding-left: 22px; } .obj-lista li { margin: 3px 0; } .obj-lista p { margin: 4px 0 0; color: var(--osso-e); font-size: 16px; }
+
+/* ── salas em grupo ── */
+.cab-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-sala { display: inline-flex; align-items: center; gap: 8px; background: #1F1A15; color: var(--osso); border: 1.5px solid var(--fita); border-radius: 999px; padding: 8px 14px; min-height: 44px; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; margin-top: 6px; }
+.chip-sala svg { width: 22px; height: 22px; color: var(--fita); }
+.abas-baixo.quatro { grid-template-columns: repeat(4, 1fr); }
+.abas-baixo.quatro a { font-size: 14px; }
+.abas-baixo a { position: relative; }
+.nao-lidas { position: absolute; top: 4px; right: calc(50% - 26px); font-style: normal; background: var(--verm); color: #fff; border-radius: 999px; min-width: 20px; padding: 1px 6px; font-size: 12px; line-height: 18px; text-align: center; }
+.nao-lidas:empty { display: none; }
+.sala-off::after { content: "Reconectando à sala…"; position: fixed; top: 0; left: 0; right: 0; z-index: 70; background: var(--fita); color: var(--tinta); text-align: center; font-weight: 800; padding: 8px; font-size: 15px; }
+.passos-grupo { counter-reset: g; list-style: none; padding: 0; margin: 14px 0; }
+.passos-grupo li { counter-increment: g; position: relative; padding: 12px 0 12px 56px; border-bottom: 1px solid #2A2520; }
+.passos-grupo li::before { content: counter(g); position: absolute; left: 0; top: 12px; width: 42px; height: 42px; border-radius: 50%; background: var(--fita); color: var(--tinta); display: grid; place-items: center; font-family: var(--f-impacto); font-size: 20px; }
+.passos-grupo b { font-family: var(--f-impacto); font-size: 17px; display: block; }
+.passos-grupo p { margin: 4px 0 0; font-size: 16px; line-height: 1.45; color: var(--osso); }
+.modal .passos-grupo p { color: inherit; }
+.combinados { margin: 8px 0 0; padding-left: 20px; font-size: 16px; line-height: 1.45; } .combinados li { margin: 4px 0; }
+.dividir { margin: 10px 0 16px; } .dividir summary { cursor: pointer; font-weight: 800; color: var(--fita); padding: 10px 0; min-height: 44px; }
+.dividir .doc-tab td { padding: 8px; vertical-align: top; font-size: 15px; }
+.form-sala { margin: 18px 0 8px; }
+.campo-nome { width: 100%; box-sizing: border-box; font: inherit; font-size: 18px; padding: 14px; border-radius: 8px; border: 2px solid #3A342E; background: var(--preto); color: var(--osso); margin: 6px 0 12px; }
+.campo-nome:focus { outline: none; border-color: var(--fita); }
+.convite { background: var(--papel); color: var(--tinta); border-radius: 12px; padding: 18px 16px; text-align: center; margin: 12px 0 18px; }
+.convite .qr { width: min(240px, 70vw); margin: 0 auto; background: #fff; padding: 8px; border-radius: 8px; }
+.convite .qr svg { display: block; width: 100%; height: auto; }
+.qr-leg { margin: 8px 0 14px; font-size: 15px; font-weight: 700; }
+.cod-sala small { display: block; font-family: var(--f-doc); letter-spacing: .14em; font-size: 12px; color: #5A5045; }
+.cod-sala b { font-family: var(--f-doc); font-size: clamp(34px, 11vw, 46px); letter-spacing: .16em; }
+.convite-botoes { display: grid; gap: 8px; margin-top: 14px; }
+.convite-botoes .btn { width: 100%; box-sizing: border-box; justify-content: center; min-height: 50px; }
+.convite .btn-g { color: var(--tinta); border-color: #8A7F6E; }
+.btn-zap { background: #1F7A44; color: #fff; text-decoration: none; }
+.lista-sala, .votos-quem { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
+.lista-sala li, .votos-quem li { display: flex; align-items: center; gap: 10px; background: #1F1A15; border: 1px solid #2A2520; border-radius: 10px; padding: 10px 12px; font-size: 16px; }
+.lista-sala li.off { opacity: .55; }
+.lista-sala .nome { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lista-sala em, .votos-quem em { font-style: normal; font-size: 12.5px; color: var(--osso-e); margin-left: auto; white-space: nowrap; }
+.ini { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--lacre); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+.votos-quem li.votou em { color: #7FC48F; }
+.espera { display: flex; align-items: center; gap: 10px; background: #1F1A15; border-radius: 10px; padding: 14px; font-size: 16px; margin-bottom: 8px; }
+.pontos i { display: inline-block; width: 8px; height: 8px; margin-right: 3px; border-radius: 50%; background: var(--fita); animation: pisca 1.2s infinite; }
+.pontos i:nth-child(2) { animation-delay: .2s; } .pontos i:nth-child(3) { animation-delay: .4s; }
+@keyframes pisca { 50% { opacity: .2; } }
+.link.sair { display: block; margin: 18px auto 0; color: var(--osso-e); }
+.sala-ativa { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--papel); color: var(--tinta); border-left: 6px solid var(--fita); padding: 12px 16px; margin: 12px 16px 0; border-radius: 6px; }
+.sala-ativa svg { width: 28px; height: 28px; } .sala-ativa p { margin: 0; flex: 1; min-width: 150px; font-size: 16px; }
+.entrar-sala .capa-sala { width: 100%; max-height: 220px; object-fit: cover; border-radius: 8px; margin-bottom: 12px; }
+.ini-doc { grid-column: 1 / -1; font-style: normal; font-size: 12px; font-weight: 800; color: #6A5F50; letter-spacing: .06em; }
+.ini-doc:empty { display: none; } .ini-doc::before { content: "Leram: "; font-weight: 600; }
+.painel-votos { background: #16130F; border: 1px solid #3A342E; border-radius: 12px; padding: 14px; margin: 16px 0; }
+.votos-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; } .votos-cab b { font-family: var(--f-impacto); font-size: 18px; } .votos-cab span { color: var(--osso-e); }
+.votos-abertos { display: grid; gap: 10px; margin-bottom: 12px; }
+.voto { background: var(--papel); color: var(--tinta); border-radius: 8px; padding: 12px; } .voto p { margin: 4px 0 8px; font-size: 16px; }
+.voto-provas { display: flex; flex-wrap: wrap; gap: 6px; } .voto .pill { background: var(--tinta); color: var(--osso); border-radius: 999px; padding: 4px 10px; font-size: 14px; font-weight: 800; }
+.btn-mini { margin-top: 10px; background: none; border: 1.5px solid var(--tinta); color: var(--tinta); border-radius: 999px; padding: 8px 14px; min-height: 40px; font: inherit; font-weight: 800; cursor: pointer; }
+.resposta.ok { background: #16301E; }
+.chat-lista { display: flex; flex-direction: column; gap: 8px; max-height: 55vh; overflow-y: auto; padding: 4px 2px 8px; }
+.msg { align-self: flex-start; max-width: 85%; background: #1F1A15; border: 1px solid #2A2520; border-radius: 12px 12px 12px 2px; padding: 8px 12px; }
+.msg.minha { align-self: flex-end; background: var(--papel); color: var(--tinta); border-radius: 12px 12px 2px 12px; }
+.msg b { font-size: 13px; color: var(--fita); } .msg.minha b { color: var(--lacre); }
+.msg p { margin: 2px 0; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; } .msg small { font-size: 11px; opacity: .65; }
+.chat-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 10px 0 6px; }
+.chat-form input { min-width: 0; font: inherit; font-size: 17px; padding: 12px; border-radius: 10px; border: 2px solid #3A342E; background: var(--preto); color: var(--osso); }
+.chat-form input:focus { outline: none; border-color: var(--fita); }
+
+/* ── confissão (fim do caso) ── */
+body.modo-confissao { background: #050505; }
+body.modo-confissao .topo, body.modo-confissao .rodape { opacity: .35; }
+.confissao { text-align: center; padding: 26px 4px 40px; }
+.confissao small { display: block; font-family: var(--f-doc); color: var(--osso-e); letter-spacing: .14em; font-size: 12px; margin-top: 18px; }
+.carimbo-fim { display: inline-block; border: 4px solid var(--verm); color: var(--verm); font-family: var(--f-maquina); font-size: clamp(26px, 8vw, 38px); padding: 4px 16px; transform: rotate(-5deg); animation: carimba .5s ease-out both; }
+@keyframes carimba { from { transform: rotate(-5deg) scale(2.4); opacity: 0; } to { transform: rotate(-5deg) scale(1); opacity: 1; } }
+.conf-foto { width: 132px; height: 150px; object-fit: cover; object-position: top; border-radius: 6px; margin: 16px auto 8px; display: block; filter: grayscale(.7) contrast(1.1); box-shadow: 0 0 0 1px #2A2520, 0 18px 40px rgba(0,0,0,.8); }
+.confissao h2 { font-family: var(--f-impacto); font-size: 20px; margin: 4px 0 22px; }
+.conf-audio { max-width: 420px; margin: 0 auto 26px; text-align: left; }
+.conf-audio .audio-play { width: 72px; height: 72px; font-size: 28px; }
+.conf-audio .audio-info b { font-size: 20px; }
+.confissao .final-doc { text-align: left; margin-bottom: 22px; }
