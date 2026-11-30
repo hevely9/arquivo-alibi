@@ -213,3 +213,10 @@ img.vt-msg-foto { object-fit: cover; border: 2px solid #3A3540; background: #222
 .vt-app-copiar { width: 100%; border: 2px solid var(--tinta); color: var(--tinta); background: transparent; }
 .vt-app-dica { font-size: 14px !important; color: #4A433A; margin: 14px 0 0 !important; }
 .vt-app-x { position: absolute; top: 6px; right: 8px; width: 44px; height: 44px; border: 0; background: none; font-size: 28px; color: var(--tinta); cursor: pointer; }
+.vt-app-passos { text-align: left; margin: 0 0 6px; padding-left: 22px; font-size: 16px; line-height: 1.5; }
+.vt-app-passos li { margin-bottom: 6px; }
+.vt-app-ou { font-size: 14px !important; color: #6A6257; margin: 4px 0 8px !important; }
+.vt-app-seta { position: fixed; top: 8px; right: 14px; font-size: 54px; line-height: 1; color: #fff; font-weight: 800; text-shadow: 0 2px 10px rgba(0,0,0,.6); animation: vt-seta 1s ease-in-out infinite; pointer-events: none; }
+@keyframes vt-seta { 50% { transform: translate(6px, -6px); } }
+@media (prefers-reduced-motion: reduce) { .vt-app-seta { animation: none; } }
+.vt-app-copiar.btn-p { background: var(--lacre); color: #fff; border: 0; }

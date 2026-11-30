@@ -242,13 +242,16 @@ if (typeof document !== "undefined" && !window.__vtApp) {
       const app = /Instagram|FBAN|FBAV/i.test(ua) ? "Instagram" : "TikTok";
       const box = document.createElement("div");
       box.className = "vt-app";
-      box.innerHTML = `<div class="vt-app-card" role="dialog" aria-modal="true" aria-labelledby="vt-app-t">
+      box.innerHTML = `${android ? "" : `<div class="vt-app-seta" aria-hidden="true">↗</div>`}<div class="vt-app-card" role="dialog" aria-modal="true" aria-labelledby="vt-app-t">
         <button class="vt-app-x" type="button" aria-label="Fechar">×</button>
         <b id="vt-app-t">Falta só um passo 🔒</b>
         <p>O ${app} não abre páginas de pagamento. Abra no navegador para finalizar com segurança.</p>
-        <a class="btn btn-p btn-grande vt-app-abrir" href="${abrir}">Abrir no navegador</a>
+        ${android ? `<a class="btn btn-p btn-grande vt-app-abrir" href="${abrir}">Abrir no navegador</a>
         <button class="btn vt-app-copiar" type="button">Copiar link do pagamento</button>
-        <p class="vt-app-dica">Não abriu? Toque em <b>•••</b> no canto da tela e escolha <b>“Abrir no navegador”</b>.</p>
+        <p class="vt-app-dica">Não abriu? Toque em <b>⋮</b> no canto de cima e escolha <b>“Abrir no navegador”</b>.</p>`
+        : `<ol class="vt-app-passos"><li>Toque em <b>•••</b> no canto de cima, à direita ↗</li><li>Escolha <b>“Abrir no navegador”</b></li><li>Toque de novo em <b>Quero os 3 casos</b></li></ol>
+        <p class="vt-app-ou">ou</p>
+        <button class="btn btn-p btn-grande vt-app-copiar" type="button">Copiar link e colar no Safari</button>`}
       </div>`;
       document.body.appendChild(box);
       box.addEventListener("click", async (ev) => {
