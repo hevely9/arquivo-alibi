@@ -172,3 +172,21 @@ body.na-vitrine:has(.vt-fixo) .rodape { padding-bottom: 90px; }
 }
 @media (min-width: 900px) { .vt-folha:has(.vt-oferta) h1 { font-size: 42px; } .vt-hero:has(.vt-oferta) { padding: 40px 0 60px; } .vt-folha:has(.vt-oferta) { padding-top: 28px; } }
 .vt-h1-verm { color: var(--lacre); }
+
+/* recado em áudio (mensagem de voz) */
+.vt-recado { padding: 34px 0 30px; background: radial-gradient(ellipse at 50% 0%, rgba(163,20,28,.25), transparent 70%); }
+.vt-msg { max-width: 460px; margin: 0 auto; background: #17151A; border: 1px solid #34303A; border-radius: 22px; padding: 16px 16px 14px; box-shadow: 0 24px 50px rgba(0,0,0,.6), 0 0 0 4px rgba(163,20,28,.18); animation: vt-chega .6s ease-out both; }
+@keyframes vt-chega { from { transform: translateY(16px) scale(.97); opacity: 0; } }
+.vt-msg-topo { display: flex; align-items: center; gap: 8px; font-family: var(--f-doc); font-weight: 700; font-size: 13px; letter-spacing: .1em; color: var(--verm); margin-bottom: 12px; }
+.vt-msg-ponto { width: 10px; height: 10px; border-radius: 50%; background: var(--verm); box-shadow: 0 0 0 0 rgba(224,53,63,.7); animation: vt-ping 1.6s infinite; }
+@keyframes vt-ping { 70% { box-shadow: 0 0 0 10px rgba(224,53,63,0); } 100% { box-shadow: 0 0 0 0 rgba(224,53,63,0); } }
+.vt-msg-quem { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.vt-msg-quem b { display: block; font-size: 18px; color: var(--osso); } .vt-msg-quem small { color: var(--osso-e); font-size: 14px; }
+.vt-msg-foto { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #E7C25A, var(--fita) 60%, #7A5F12); color: #1A1714; font-size: 22px; flex: none; }
+.vt-msg-audio { width: 100%; display: flex; align-items: center; gap: 12px; background: #24212A; border: 0; border-radius: 40px; padding: 8px 16px 8px 8px; cursor: pointer; color: var(--osso); }
+.vt-msg-play { width: 52px; height: 52px; border-radius: 50%; background: var(--lacre); display: grid; place-items: center; font-size: 22px; color: #fff; flex: none; box-shadow: 0 0 0 0 rgba(163,20,28,.6); animation: vt-ping 1.8s infinite; padding-left: 3px; }
+.vt-msg-onda { flex: 1; height: 34px; display: flex; align-items: center; gap: 3px; }
+.vt-msg-onda i { flex: 1; background: #8C8592; border-radius: 2px; min-height: 4px; }
+.vt-msg-tempo { font-family: var(--f-doc); font-weight: 700; font-size: 14px; color: var(--osso-e); }
+.vt-msg-dica { text-align: center; margin: 12px 0 0; font-size: 15px; font-weight: 700; color: var(--osso); }
+@media (prefers-reduced-motion: reduce) { .vt-msg, .vt-msg-ponto, .vt-msg-play { animation: none; } }

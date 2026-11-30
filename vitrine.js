@@ -40,6 +40,21 @@ export function htmlVitrine(v, salvos, msgErro) {
     </div>
   </section>
 
+  ${combo ? `<section class="vt-recado" id="recado">
+    <div class="vt-in vt-estreito">
+      <div class="vt-msg">
+        <div class="vt-msg-topo"><span class="vt-msg-ponto"></span>NOVA MENSAGEM DE VOZ · AGORA</div>
+        <div class="vt-msg-quem"><span class="vt-msg-foto">★</span><div><b>Delegada Marta Siqueira</b><small>Delegacia de Homicídios</small></div></div>
+        <button class="vt-msg-audio" type="button" aria-label="Ouvir a mensagem da delegada">
+          <span class="vt-msg-play">▶</span>
+          <span class="vt-msg-onda">${Array.from({ length: 28 }, (_, i) => `<i style="height:${[30,55,80,45,95,60,35,70,100,50,40,85,65,30,75,90,45,60,35,80,55,95,40,70,50,30,60,40][i]}%"></i>`).join("")}</span>
+          <span class="vt-msg-tempo">0:15</span>
+        </button>
+        <p class="vt-msg-dica">🔊 Toque para ouvir · ative o som</p>
+      </div>
+    </div>
+  </section>` : ""}
+
   ${combo ? `<div class="vt-numeros"><div class="vt-in">${numeros(disponiveis).map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("")}</div></div>
 
   <section class="vt-sec vt-dentro" id="dentro">
