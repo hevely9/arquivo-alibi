@@ -44,13 +44,15 @@ export function htmlVitrine(v, salvos, msgErro) {
     <div class="vt-in vt-estreito">
       <div class="vt-msg">
         <div class="vt-msg-topo"><span class="vt-msg-ponto"></span>NOVA MENSAGEM DE VOZ · AGORA</div>
-        <div class="vt-msg-quem"><span class="vt-msg-foto">★</span><div><b>Delegada Marta Siqueira</b><small>Delegacia de Homicídios</small></div></div>
-        <button class="vt-msg-audio" type="button" aria-label="Ouvir a mensagem da delegada">
+        <div class="vt-msg-quem"><img class="vt-msg-foto" src="previa/henrique.webp" alt="Henrique Valente"><div><b>Henrique Valente</b><small>Irmão da vítima · Caso Nº 001</small></div></div>
+        <button class="vt-msg-audio" type="button" aria-label="Ouvir a mensagem de Henrique, irmão da vítima">
           <span class="vt-msg-play">▶</span>
           <span class="vt-msg-onda">${Array.from({ length: 28 }, (_, i) => `<i style="height:${[30,55,80,45,95,60,35,70,100,50,40,85,65,30,75,90,45,60,35,80,55,95,40,70,50,30,60,40][i]}%"></i>`).join("")}</span>
-          <span class="vt-msg-tempo">0:15</span>
+          <span class="vt-msg-tempo">0:20</span>
         </button>
+        <audio class="vt-msg-som" src="previa/recado-henrique.mp3" preload="none"></audio>
         <p class="vt-msg-dica">🔊 Toque para ouvir · ative o som</p>
+        <a class="btn btn-p vt-msg-cta" href="${esc(combo)}" target="_blank" rel="noopener">Aceitar o caso</a>
       </div>
     </div>
   </section>` : ""}
@@ -141,6 +143,10 @@ export function htmlVitrine(v, salvos, msgErro) {
       </div>
     </div>
   </section>
+  <div class="vt-contato">
+    ${v.whatsapp ? `<a href="https://wa.me/${esc(v.whatsapp)}?text=${encodeURIComponent("Olá! Tenho uma dúvida sobre o Arquivo Álibi.")}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>Dúvidas? Chame no WhatsApp</a>` : ""}
+    ${v.perfil ? `<a href="https://www.tiktok.com/${esc(v.perfil)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 2h-3.3v13.4a2.9 2.9 0 1 1-2.9-2.9c.3 0 .6 0 .9.1V9.2a6.3 6.3 0 1 0 5.3 6.2V8.6a7.9 7.9 0 0 0 4.4 1.4V6.7a4.5 4.5 0 0 1-4.4-4.7Z"/></svg>${esc(v.perfil)} no TikTok</a>` : ""}
+  </div>
 </div>`;
 }
 
@@ -194,3 +200,26 @@ const FAQ = [
   ["Posso passar o meu código para outra pessoa?", "O caso é para uso pessoal e de quem joga com você. Compartilhar o código ou as folhas na internet estraga o jogo para todo mundo."],
   ["Qual é a classificação?", "14 anos. Os casos falam de crimes, mas não têm imagens violentas."],
 ];
+
+// mensagem de voz da vitrine: tocar/pausar, onda acompanhando o áudio
+if (typeof document !== "undefined" && !window.__vtMsg) {
+  window.__vtMsg = true;
+  const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest(".vt-msg-audio");
+    if (!btn) return;
+    const box = btn.closest(".vt-msg"), a = box.querySelector(".vt-msg-som");
+    const barras = [...box.querySelectorAll(".vt-msg-onda i")], play = box.querySelector(".vt-msg-play"), tempo = box.querySelector(".vt-msg-tempo");
+    if (!a.dataset.ok) {
+      a.dataset.ok = "1";
+      a.addEventListener("timeupdate", () => {
+        const f = a.duration ? a.currentTime / a.duration : 0;
+        barras.forEach((b, i) => b.classList.toggle("on", i / barras.length < f));
+        tempo.textContent = fmt(a.duration ? a.duration - a.currentTime : 0);
+      });
+      a.addEventListener("ended", () => { box.classList.remove("tocando"); play.textContent = "▶"; barras.forEach((b) => b.classList.add("on")); box.querySelector(".vt-msg-dica").innerHTML = "Ele está contando com você. <b>Abra o arquivo.</b>"; });
+    }
+    if (a.paused) { a.play(); box.classList.add("tocando", "ouvida"); play.textContent = "❚❚"; }
+    else { a.pause(); box.classList.remove("tocando"); play.textContent = "▶"; }
+  });
+}

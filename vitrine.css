@@ -182,7 +182,7 @@ body.na-vitrine:has(.vt-fixo) .rodape { padding-bottom: 90px; }
 @keyframes vt-ping { 70% { box-shadow: 0 0 0 10px rgba(224,53,63,0); } 100% { box-shadow: 0 0 0 0 rgba(224,53,63,0); } }
 .vt-msg-quem { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .vt-msg-quem b { display: block; font-size: 18px; color: var(--osso); } .vt-msg-quem small { color: var(--osso-e); font-size: 14px; }
-.vt-msg-foto { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #E7C25A, var(--fita) 60%, #7A5F12); color: #1A1714; font-size: 22px; flex: none; }
+.vt-msg-foto { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #E7C25A, var(--fita) 60%, #7A5F12); color: #1A1714; font-size: 22px; flex: none; }
 .vt-msg-audio { width: 100%; display: flex; align-items: center; gap: 12px; background: #24212A; border: 0; border-radius: 40px; padding: 8px 16px 8px 8px; cursor: pointer; color: var(--osso); }
 .vt-msg-play { width: 52px; height: 52px; border-radius: 50%; background: var(--lacre); display: grid; place-items: center; font-size: 22px; color: #fff; flex: none; box-shadow: 0 0 0 0 rgba(163,20,28,.6); animation: vt-ping 1.8s infinite; padding-left: 3px; }
 .vt-msg-onda { flex: 1; height: 34px; display: flex; align-items: center; gap: 3px; }
@@ -190,3 +190,16 @@ body.na-vitrine:has(.vt-fixo) .rodape { padding-bottom: 90px; }
 .vt-msg-tempo { font-family: var(--f-doc); font-weight: 700; font-size: 14px; color: var(--osso-e); }
 .vt-msg-dica { text-align: center; margin: 12px 0 0; font-size: 15px; font-weight: 700; color: var(--osso); }
 @media (prefers-reduced-motion: reduce) { .vt-msg, .vt-msg-ponto, .vt-msg-play { animation: none; } }
+img.vt-msg-foto { object-fit: cover; border: 2px solid #3A3540; background: #222; }
+.vt-msg-onda i.on { background: var(--verm); }
+.vt-msg.ouvida .vt-msg-play { animation: none; }
+.vt-msg.tocando .vt-msg-ponto { background: #3BD16F; animation: none; }
+.vt-msg-cta { display: none; width: 100%; margin-top: 12px; }
+.vt-msg.ouvida .vt-msg-cta { display: flex; }
+
+/* contato discreto no fim */
+.vt-contato { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; padding: 6px 16px 34px; }
+.vt-contato a { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; font-size: 14px; color: var(--osso-e); text-decoration: none; }
+.vt-contato a:hover { color: var(--osso); }
+.vt-contato svg { width: 18px; height: 18px; }
+.vt-contato a:first-child svg { color: #25D366; }
