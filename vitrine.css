@@ -203,3 +203,13 @@ img.vt-msg-foto { object-fit: cover; border: 2px solid #3A3540; background: #222
 .vt-contato a:hover { color: var(--osso); }
 .vt-contato svg { width: 18px; height: 18px; }
 .vt-contato a:first-child svg { color: #25D366; }
+
+/* aviso do navegador interno (TikTok/Instagram) */
+.vt-app { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.72); display: grid; place-items: end center; padding: 16px; }
+.vt-app-card { position: relative; width: 100%; max-width: 420px; background: var(--papel); color: var(--tinta); border-radius: 14px; padding: 24px 20px 18px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.6); animation: vt-chega .3s ease-out both; }
+.vt-app-card b#vt-app-t { font-family: var(--f-impacto); font-size: 22px; text-transform: uppercase; display: block; margin-bottom: 8px; }
+.vt-app-card p { margin: 0 0 14px; font-size: 16px; line-height: 1.45; }
+.vt-app-abrir { width: 100%; margin-bottom: 10px; }
+.vt-app-copiar { width: 100%; border: 2px solid var(--tinta); color: var(--tinta); background: transparent; }
+.vt-app-dica { font-size: 14px !important; color: #4A433A; margin: 14px 0 0 !important; }
+.vt-app-x { position: absolute; top: 6px; right: 8px; width: 44px; height: 44px; border: 0; background: none; font-size: 28px; color: var(--tinta); cursor: pointer; }

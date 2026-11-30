@@ -223,3 +223,43 @@ if (typeof document !== "undefined" && !window.__vtMsg) {
     else { a.pause(); box.classList.remove("tocando"); play.textContent = "▶"; }
   });
 }
+
+// Navegador interno do TikTok/Instagram bloqueia o checkout: em vez de cair na tela de bloqueio,
+// mostra um aviso com "Abrir no navegador" (Android/iOS) e "Copiar link".
+if (typeof document !== "undefined" && !window.__vtApp) {
+  window.__vtApp = true;
+  const ua = navigator.userAgent || "";
+  const noApp = /musical_ly|Bytedance|TikTok|Instagram|FBAN|FBAV/i.test(ua);
+  const android = /Android/i.test(ua);
+  if (noApp) {
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest('a[href*="kiwify.com.br"]');
+      if (!a) return;
+      e.preventDefault();
+      const url = a.href, semEsquema = url.replace(/^https?:\/\//, "");
+      const abrir = android ? `intent://${semEsquema}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end` : `x-safari-${url}`;
+      document.querySelector(".vt-app")?.remove();
+      const app = /Instagram|FBAN|FBAV/i.test(ua) ? "Instagram" : "TikTok";
+      const box = document.createElement("div");
+      box.className = "vt-app";
+      box.innerHTML = `<div class="vt-app-card" role="dialog" aria-modal="true" aria-labelledby="vt-app-t">
+        <button class="vt-app-x" type="button" aria-label="Fechar">×</button>
+        <b id="vt-app-t">Falta só um passo 🔒</b>
+        <p>O ${app} não abre páginas de pagamento. Abra no navegador para finalizar com segurança.</p>
+        <a class="btn btn-p btn-grande vt-app-abrir" href="${abrir}">Abrir no navegador</a>
+        <button class="btn vt-app-copiar" type="button">Copiar link do pagamento</button>
+        <p class="vt-app-dica">Não abriu? Toque em <b>•••</b> no canto da tela e escolha <b>“Abrir no navegador”</b>.</p>
+      </div>`;
+      document.body.appendChild(box);
+      box.addEventListener("click", async (ev) => {
+        if (ev.target === box || ev.target.closest(".vt-app-x")) box.remove();
+        const c = ev.target.closest(".vt-app-copiar");
+        if (c) {
+          try { await navigator.clipboard.writeText(url); }
+          catch { const t = document.createElement("textarea"); t.value = url; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+          c.textContent = "Link copiado! Cole no Safari ou no Chrome";
+        }
+      });
+    }, true);
+  }
+}
