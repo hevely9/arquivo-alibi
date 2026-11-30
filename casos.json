@@ -2,7 +2,9 @@
  "url": "https://alibijogos.com.br",
  "perfil": "@alibi.criminal",
  "salas": "https://alibi-salas.ruancaue.workers.dev",
- "combo": "LINK_KIWIFY_combo",
+ "combo": "https://pay.kiwify.com.br/6PpqeoQ",
+ "comboPreco": "R$ 24,99",
+ "comboDe": "R$ 49,90",
  "casos": [
   {
    "slug": "mansao-valente",

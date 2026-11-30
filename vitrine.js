@@ -12,10 +12,12 @@ const NOTAS_MURAL = [
 export function htmlVitrine(v, salvos, msgErro) {
   const disponiveis = v.casos.filter((c) => c.disponivel);
   const n = disponiveis.length;
-  const cards = v.casos.map((c) => cardCaso(c)).join("");
+  const combo = v.combo && !/^LINK_/.test(v.combo) ? v.combo : "";
+  const cards = v.casos.map((c) => cardCaso(c, combo)).join("");
   return `
 <div class="vt">
-  <div class="vt-topbar"><span class="vt-urgente">URGENTE</span> Atenção, detetive: ${n === 1 ? "um caso continua" : `${["", "um", "dois", "três", "quatro", "cinco", "seis"][n] || n} casos continuam`} sem solução. Precisamos da sua ajuda.</div>
+  ${combo ? `<div class="vt-topbar vt-promo">PROMOÇÃO DE LANÇAMENTO · ${n} casos completos ${v.comboDe ? `<s>${esc(v.comboDe)}</s> ` : ""}por <b>${esc(v.comboPreco || "")}</b></div>`
+    : `<div class="vt-topbar"><span class="vt-urgente">URGENTE</span> Atenção, detetive: ${n === 1 ? "um caso continua" : `${["", "um", "dois", "três", "quatro", "cinco", "seis"][n] || n} casos continuam`} sem solução. Precisamos da sua ajuda.</div>`}
 
   <section class="vt-hero">
     <div class="vt-hero-in">
@@ -23,12 +25,12 @@ export function htmlVitrine(v, salvos, msgErro) {
         <span class="fita-cola"></span>
         <small class="vt-eyebrow">JOGO DE INVESTIGAÇÃO · CASOS FICTÍCIOS</small>
         <h1>Abra o arquivo.<br>Encontre a mentira.<br>Feche o caso.</h1>
-        <p class="vt-lead">Cada caso é uma pasta com depoimentos, laudos, mensagens, áudios e registros. Ninguém marca o que importa: você cruza tudo e prova quem foi.</p>
-        <div class="vt-acoes">
+        <p class="vt-lead">${combo ? "A pasta que a polícia tinha na primeira noite: depoimentos, laudos, áudios e registros. Você cruza tudo e prova quem foi." : "Cada caso é uma pasta com depoimentos, laudos, mensagens, áudios e registros. Ninguém marca o que importa: você cruza tudo e prova quem foi."}</p>
+        ${combo ? ofertaCombo(v, n, combo, disponiveis) : `<div class="vt-acoes">
           <a class="btn btn-p btn-grande" href="#/" data-rola="casos">Ver os casos</a>
           <a class="btn vt-btn-linha btn-grande" href="#/" data-rola="entrar">Já comprei: abrir meu caso</a>
-        </div>
-        <p class="vt-mini">No celular ou impresso em casa · seu progresso fica salvo no aparelho</p>
+        </div>`}
+        ${combo ? `<a class="vt-ja" href="#/" data-rola="entrar">Já comprei: abrir meu caso</a>` : `<p class="vt-mini">No celular ou impresso em casa · seu progresso fica salvo no aparelho</p>`}
       </article>
       <div class="vt-mural" aria-hidden="true">
         <svg class="vt-fio" viewBox="0 0 400 360" preserveAspectRatio="none"><path d="M70 40 L300 70 L120 220 L320 250" fill="none" stroke="#A3141C" stroke-width="2.5"/></svg>
@@ -38,6 +40,20 @@ export function htmlVitrine(v, salvos, msgErro) {
     </div>
   </section>
 
+  ${combo ? `<div class="vt-numeros"><div class="vt-in">${numeros(disponiveis).map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("")}</div></div>
+
+  <section class="vt-sec vt-dentro" id="dentro">
+    <div class="vt-in">
+      <h2 class="vt-h2">Por dentro da pasta</h2>
+      <p class="vt-sub">É assim que o caso chega no seu celular. Você lê, ouve, compara horários e marca as provas.</p>
+      <div class="vt-telas">
+        <figure><img src="previa/tela-recado.webp" alt="Recado da delegada abrindo o caso" loading="lazy"><figcaption>O recado da delegada</figcaption></figure>
+        <figure><img src="previa/tela-objetivo.webp" alt="Objetivo do caso com a lista de provas" loading="lazy"><figcaption>Objetivos e provas</figcaption></figure>
+        <figure><img src="previa/tela-prova.webp" alt="Foto da perícia dentro do caso" loading="lazy"><figcaption>Fotos, laudos e áudios</figcaption></figure>
+      </div>
+    </div>
+  </section>` : ""}
+
   ${salvos.length ? `<section class="vt-sec vt-continuar"><div class="vt-in">${salvos.map((c) => `<a class="btn btn-s btn-grande" href="#/caso/${esc(c.slug)}">${c.feitos >= 3 ? "Rever" : "Continuar"} o Caso Nº ${esc(c.numero)}</a>`).join("")}</div></section>` : ""}
 
   <section class="vt-sec" id="casos">
@@ -45,7 +61,7 @@ export function htmlVitrine(v, salvos, msgErro) {
       <h2 class="vt-h2">Escolha o seu caso</h2>
       <p class="vt-sub">Casos completos, todos fictícios, todos resolvidos só com o que está na pasta. Cada um foi conferido para que só uma resposta sobreviva a todas as provas.</p>
       <div class="vt-grade">${cards}</div>
-      ${v.combo && !/^LINK_/.test(v.combo) ? `<div class="vt-combo"><b>Quer os ${n} casos?</b><span>Leve o combo e jogue um por semana.</span><a class="btn btn-p" href="${esc(v.combo)}" target="_blank" rel="noopener">Ver o combo</a></div>` : ""}
+      ${combo ? `<div class="vt-combo"><b>Promoção de lançamento: os ${n} casos${v.comboPreco ? ` por ${v.comboDe ? `<s>${esc(v.comboDe)}</s> ` : ""}${esc(v.comboPreco)}` : ""}</b><span>Acesso imediato por e-mail · Pix ou cartão · garantia de 7 dias.</span><a class="btn btn-p" href="${esc(combo)}" target="_blank" rel="noopener">Quero os ${n} casos</a></div>` : ""}
     </div>
   </section>
 
@@ -93,6 +109,9 @@ export function htmlVitrine(v, salvos, msgErro) {
     </div>
   </section>
 
+  ${combo ? `<section class="vt-sec vt-final"><div class="vt-in vt-estreito">${ofertaCombo(v, n, combo, disponiveis, "Pronto para abrir o arquivo?")}</div></section>
+  <div class="vt-fixo"><span><b>${n} casos</b>${v.comboPreco ? ` por ${esc(v.comboPreco)}` : ""}</span><a class="btn btn-p" href="${esc(combo)}" target="_blank" rel="noopener">Quero os ${n} casos</a></div>` : ""}
+
   <section class="vt-sec vt-entrar" id="entrar">
     <div class="vt-in vt-estreito">
       <div class="entrada">
@@ -110,8 +129,27 @@ export function htmlVitrine(v, salvos, msgErro) {
 </div>`;
 }
 
-function cardCaso(c) {
-  const comprar = c.compra && !/^LINK_/.test(c.compra);
+function ofertaCombo(v, n, combo, casos, titulo) {
+  const por = parseFloat(String(v.comboPreco || "").replace(/[^\d,]/g, "").replace(",", "."));
+  const cada = por && n ? (por / n).toFixed(2).replace(".", ",") : "";
+  return `<div class="vt-oferta">
+    ${titulo ? `<h2 class="vt-h2">${titulo}</h2>` : ""}
+    <div class="vt-oferta-capas">${casos.slice(0, 3).map((c) => `<img src="${esc(c.capa)}" alt="" loading="lazy">`).join("")}<span class="vt-oferta-selo">COMBO<br>${n} CASOS</span></div>
+    <div class="vt-oferta-preco">${v.comboDe ? `<s>de ${esc(v.comboDe)}</s>` : ""}<strong>${esc(v.comboPreco || "")}</strong>${cada ? `<small>menos de R$ ${cada} por caso · Pix ou cartão</small>` : ""}</div>
+    <a class="btn btn-p btn-grande vt-cta" href="${esc(combo)}" target="_blank" rel="noopener">Quero os ${n} casos</a>
+    <ul class="vt-garantias"><li>Acesso imediato por e-mail</li><li>Garantia de 7 dias</li><li>Pagamento seguro</li></ul>
+  </div>`;
+}
+
+function numeros(casos) {
+  const soma = (k) => casos.reduce((t, c) => t + (parseInt(c[k]) || 0), 0);
+  const min = casos.reduce((t, c) => t + (parseInt(String(c.duracao || "").split(/[–-]/)[0]) || 0), 0);
+  return [[soma("provas"), "provas para analisar"], [soma("suspeitos"), "suspeitos"], [`+${Math.round(min / 60)}h`, "de investigação"], ["até 8", "jogadores por sala"]];
+}
+
+function cardCaso(c, combo) {
+  const proprio = c.compra && !/^LINK_/.test(c.compra);
+  const link = proprio ? c.compra : combo;
   const stats = [c.provas && `${c.provas} PROVAS`, c.suspeitos && `${c.suspeitos} SUSPEITOS`, c.dificuldade && c.dificuldade.toUpperCase(), c.duracao && c.duracao.toUpperCase()].filter(Boolean);
   return `<article class="vt-card${c.disponivel ? "" : " embreve"}" style="--acento:${esc(c.acento || "#C9A227")}">
     <div class="vt-aba">CASO ${esc(c.numero)}${c.tipo ? ` · ${esc(c.tipo)}` : ""}${c.ano ? ` · ${esc(c.ano)}` : ""}</div>
@@ -122,7 +160,7 @@ function cardCaso(c) {
     <p class="vt-chamada">${esc(c.chamada || c.sinopse)}</p>
     <div class="vt-stats">${stats.map((s) => `<span>${esc(s)}</span>`).join("")}</div>
     ${c.disponivel ? `<div class="vt-card-acoes">
-      ${comprar ? `<a class="btn btn-p" href="${esc(c.compra)}" target="_blank" rel="noopener">Quero este caso</a>` : `<span class="vt-breve">Venda abre em breve</span>`}
+      ${link ? `<a class="btn btn-p" href="${esc(link)}" target="_blank" rel="noopener">${proprio ? "Quero este caso" : "Quero os 3 casos"}</a>` : `<span class="vt-breve">Venda abre em breve</span>`}
       <a class="btn btn-g" href="#/" data-rola="entrar">Já comprei</a></div>` : `<div class="vt-card-acoes"><span class="vt-breve">Em produção</span></div>`}
   </article>`;
 }
