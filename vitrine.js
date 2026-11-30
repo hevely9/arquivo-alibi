@@ -23,9 +23,9 @@ export function htmlVitrine(v, salvos, msgErro) {
     <div class="vt-hero-in">
       <article class="vt-folha">
         <span class="fita-cola"></span>
-        <small class="vt-eyebrow">JOGO DE INVESTIGAÇÃO · CASOS FICTÍCIOS</small>
-        <h1>Abra o arquivo.<br>Encontre a mentira.<br>Feche o caso.</h1>
-        <p class="vt-lead">${combo ? "A pasta que a polícia tinha na primeira noite: depoimentos, laudos, áudios e registros. Você cruza tudo e prova quem foi." : "Cada caso é uma pasta com depoimentos, laudos, mensagens, áudios e registros. Ninguém marca o que importa: você cruza tudo e prova quem foi."}</p>
+        <small class="vt-eyebrow">${combo ? "PARA QUEM É VICIADO EM TRUE CRIME" : "JOGO DE INVESTIGAÇÃO · CASOS FICTÍCIOS"}</small>
+        <h1>${combo ? `Você assiste true crime.<br><span class="vt-h1-verm">Agora é você quem investiga.</span>` : "Abra o arquivo.<br>Encontre a mentira.<br>Feche o caso."}</h1>
+        <p class="vt-lead">${combo ? "Receba a pasta do caso com provas tão realistas que parecem de verdade: depoimentos, laudos, áudios e câmeras. Cruze tudo e descubra quem está mentindo." : "Cada caso é uma pasta com depoimentos, laudos, mensagens, áudios e registros. Ninguém marca o que importa: você cruza tudo e prova quem foi."}</p>
         ${combo ? ofertaCombo(v, n, combo, disponiveis) : `<div class="vt-acoes">
           <a class="btn btn-p btn-grande" href="#/" data-rola="casos">Ver os casos</a>
           <a class="btn vt-btn-linha btn-grande" href="#/" data-rola="entrar">Já comprei: abrir meu caso</a>

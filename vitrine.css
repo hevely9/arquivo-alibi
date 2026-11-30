@@ -171,3 +171,4 @@ body.na-vitrine:has(.vt-fixo) .rodape { padding-bottom: 90px; }
   .vt-promo { font-size: 14px; padding: 7px 12px; }
 }
 @media (min-width: 900px) { .vt-folha:has(.vt-oferta) h1 { font-size: 42px; } .vt-hero:has(.vt-oferta) { padding: 40px 0 60px; } .vt-folha:has(.vt-oferta) { padding-top: 28px; } }
+.vt-h1-verm { color: var(--lacre); }
