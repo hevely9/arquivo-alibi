@@ -242,16 +242,20 @@ if (typeof document !== "undefined" && !window.__vtApp) {
       const app = /Instagram|FBAN|FBAV/i.test(ua) ? "Instagram" : "TikTok";
       const box = document.createElement("div");
       box.className = "vt-app";
-      box.innerHTML = `${android ? "" : `<div class="vt-app-seta" aria-hidden="true">↗</div>`}<div class="vt-app-card" role="dialog" aria-modal="true" aria-labelledby="vt-app-t">
+      const pontos = android ? "⋮" : "•••";
+      box.innerHTML = `<div class="vt-app-tela" role="dialog" aria-modal="true" aria-labelledby="vt-app-t">
         <button class="vt-app-x" type="button" aria-label="Fechar">×</button>
-        <b id="vt-app-t">Falta só um passo 🔒</b>
-        <p>O ${app} não abre páginas de pagamento. Abra no navegador para finalizar com segurança.</p>
-        ${android ? `<a class="btn btn-p btn-grande vt-app-abrir" href="${abrir}">Abrir no navegador</a>
-        <button class="btn vt-app-copiar" type="button">Copiar link do pagamento</button>
-        <p class="vt-app-dica">Não abriu? Toque em <b>⋮</b> no canto de cima e escolha <b>“Abrir no navegador”</b>.</p>`
-        : `<ol class="vt-app-passos"><li>Toque em <b>•••</b> no canto de cima, à direita ↗</li><li>Escolha <b>“Abrir no navegador”</b></li><li>Toque de novo em <b>Quero os 3 casos</b></li></ol>
-        <p class="vt-app-ou">ou</p>
-        <button class="btn btn-p btn-grande vt-app-copiar" type="button">Copiar link e colar no Safari</button>`}
+        <div class="vt-app-barra" aria-hidden="true"><span>‹</span><span>✕</span><i>alibijogos.com.br</i><b class="vt-app-pontos">${pontos}</b></div>
+        <p class="vt-app-aqui" aria-hidden="true">toque aqui ↑</p>
+        <span class="vt-app-selo">FALTA SÓ UM PASSO</span>
+        <h2 id="vt-app-t">Abra no navegador para finalizar</h2>
+        <p class="vt-app-txt">O ${app} não abre páginas de pagamento. Leva 5 segundos:</p>
+        <div class="vt-app-passo"><span class="vt-app-n">1</span><span>Toque em <b>${pontos}</b> no canto de cima da tela</span></div>
+        <div class="vt-app-passo"><span class="vt-app-n">2</span><span>Escolha <b>“Abrir no navegador”</b></span></div>
+        <div class="vt-app-passo"><span class="vt-app-n">3</span><span>Toque de novo em <b>Quero os 3 casos</b></span></div>
+        ${android ? `<a class="btn btn-p btn-grande vt-app-abrir" href="${abrir}">Abrir no Chrome</a><p class="vt-app-ou">ou</p>` : `<p class="vt-app-ou">ou, se preferir</p>`}
+        <button class="btn btn-grande vt-app-copiar${android ? "" : " btn-p"}" type="button">Copiar link do pagamento</button>
+        <small class="vt-app-rodape">Depois é só colar no ${android ? "Chrome" : "Safari"}. Pagamento seguro pela Kiwify.</small>
       </div>`;
       document.body.appendChild(box);
       box.addEventListener("click", async (ev) => {

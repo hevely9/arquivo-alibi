@@ -205,18 +205,23 @@ img.vt-msg-foto { object-fit: cover; border: 2px solid #3A3540; background: #222
 .vt-contato a:first-child svg { color: #25D366; }
 
 /* aviso do navegador interno (TikTok/Instagram) */
-.vt-app { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.72); display: grid; place-items: end center; padding: 16px; }
-.vt-app-card { position: relative; width: 100%; max-width: 420px; background: var(--papel); color: var(--tinta); border-radius: 14px; padding: 24px 20px 18px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.6); animation: vt-chega .3s ease-out both; }
-.vt-app-card b#vt-app-t { font-family: var(--f-impacto); font-size: 22px; text-transform: uppercase; display: block; margin-bottom: 8px; }
-.vt-app-card p { margin: 0 0 14px; font-size: 16px; line-height: 1.45; }
-.vt-app-abrir { width: 100%; margin-bottom: 10px; }
-.vt-app-copiar { width: 100%; border: 2px solid var(--tinta); color: var(--tinta); background: transparent; }
-.vt-app-dica { font-size: 14px !important; color: #4A433A; margin: 14px 0 0 !important; }
-.vt-app-x { position: absolute; top: 6px; right: 8px; width: 44px; height: 44px; border: 0; background: none; font-size: 28px; color: var(--tinta); cursor: pointer; }
-.vt-app-passos { text-align: left; margin: 0 0 6px; padding-left: 22px; font-size: 16px; line-height: 1.5; }
-.vt-app-passos li { margin-bottom: 6px; }
-.vt-app-ou { font-size: 14px !important; color: #6A6257; margin: 4px 0 8px !important; }
-.vt-app-seta { position: fixed; top: 8px; right: 14px; font-size: 54px; line-height: 1; color: #fff; font-weight: 800; text-shadow: 0 2px 10px rgba(0,0,0,.6); animation: vt-seta 1s ease-in-out infinite; pointer-events: none; }
-@keyframes vt-seta { 50% { transform: translate(6px, -6px); } }
-@media (prefers-reduced-motion: reduce) { .vt-app-seta { animation: none; } }
-.vt-app-copiar.btn-p { background: var(--lacre); color: #fff; border: 0; }
+.vt-app { position: fixed; inset: 0; z-index: 100; overflow-y: auto; background: radial-gradient(ellipse at 50% 0%, rgba(163,20,28,.28), transparent 55%), #0A0A0B; animation: vt-app-in .25s ease-out both; }
+@keyframes vt-app-in { from { opacity: 0; } }
+.vt-app-tela { position: relative; max-width: 420px; margin: 0 auto; padding: 14px 18px 28px; text-align: center; color: var(--osso); }
+.vt-app-x { position: absolute; top: 2px; left: 6px; width: 44px; height: 44px; border: 0; background: none; color: var(--osso-e); font-size: 30px; cursor: pointer; }
+.vt-app-barra { margin: 46px auto 0; display: flex; align-items: center; gap: 14px; background: #F2F2F2; color: #222; border-radius: 12px; padding: 10px 14px; font-size: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.vt-app-barra i { flex: 1; font-style: normal; font-size: 13px; color: #777; text-align: center; }
+.vt-app-pontos { display: grid; place-items: center; min-width: 46px; height: 34px; border-radius: 17px; background: var(--lacre); color: #fff; font-size: 18px; letter-spacing: 1px; box-shadow: 0 0 0 0 rgba(224,53,63,.7); animation: vt-ping 1.5s infinite; }
+.vt-app-aqui { margin: 6px 4px 0 auto; width: max-content; font-family: var(--f-maquina); color: var(--verm); font-size: 15px; }
+.vt-app-selo { display: inline-block; margin-top: 18px; border: 3px solid var(--verm); color: var(--verm); font-family: var(--f-maquina); font-size: 16px; letter-spacing: .08em; padding: 3px 12px; transform: rotate(-3deg); }
+.vt-app-tela h2 { font-family: var(--f-impacto); font-weight: 800; text-transform: uppercase; font-size: 26px; line-height: 1.08; margin: 14px 0 8px; }
+.vt-app-txt { margin: 0 0 18px; color: #CFC8BA; font-size: 16px; }
+.vt-app-passo { display: flex; align-items: center; gap: 12px; text-align: left; background: #17151A; border: 1px solid #2E2A2F; border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; font-size: 16px; line-height: 1.35; }
+.vt-app-passo b { color: #fff; }
+.vt-app-n { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--lacre); color: #fff; font-weight: 800; }
+.vt-app-ou { margin: 14px 0 10px; font-size: 14px; color: var(--osso-e); }
+.vt-app-abrir, .vt-app-copiar { width: 100%; }
+.vt-app-copiar { border: 2px solid var(--osso); color: var(--osso); background: transparent; }
+.vt-app-copiar.btn-p { background: var(--lacre); border-color: var(--lacre); color: #fff; }
+.vt-app-rodape { display: block; margin-top: 10px; color: var(--osso-e); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .vt-app, .vt-app-pontos { animation: none; } }
